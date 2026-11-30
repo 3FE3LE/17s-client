@@ -14,7 +14,7 @@ baseline every `apps/*-web` must match (configs, styles, auth shell, deploy).
 | `next.config.ts`     | `transpilePackages` + `react-native` → `react-native-web` |
 | `tsconfig.json`      | extends `@17suit/typescript-config/nextjs` + `@/*` path   |
 | `proxy.ts`           | `createNextClerkMiddleware` (NOT raw `clerkMiddleware`)   |
-| `vercel.mjs`         | `createAppVercelConfig('<slug>-web')`                     |
+| `vercel.json`        | `ignoreCommand` -> `vercel-ignore.sh @17suit/<slug>-web`  |
 | `.eslintrc.cjs`      | extends `@17suit/eslint-config/next`                      |
 
 ## Placeholders
@@ -40,7 +40,7 @@ baseline every `apps/*-web` must match (configs, styles, auth shell, deploy).
 - [ ] `layout.tsx` wraps with `WebAuthProvider` + `AppProviders`, `lang="es"`.
 - [ ] `tsconfig.json` has `@/*` path + `exclude: ["node_modules"]`.
 - [ ] `proxy.ts` uses `createNextClerkMiddleware` (auth-bridge routes public).
-- [ ] `vercel.mjs` present and points to the app slug.
+- [ ] `vercel.json` present and points to the app package.
 - [ ] `package.json` has `dev:product` script + Tailwind devDeps.
 
 ## Dev port allocation
