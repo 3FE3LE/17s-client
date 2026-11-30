@@ -32,6 +32,7 @@ export type CreatePitchInput = ApiInput<ApiRequestBody<'/7rc/venues/{venueId}/pi
 export type ConfigurePitchSlotsInput = ApiInput<
   ApiRequestBody<'/7rc/pitches/{pitchId}/slots', 'put'>
 >;
+export type SetPitchActiveInput = ApiInput<ApiSchema<'SetPitchActiveDto'>>;
 type ConfigurePitchSlotsResult = ApiSchema<'ConfigurePitchSlotsResponseDto'>;
 export type CreatePitchBlockInput = ApiInput<ApiSchema<'CreatePitchBlockDto'>>;
 export type UpdateVenueSettingsInput = ApiInput<ApiSchema<'UpdateVenueSettingsDto'>>;
@@ -66,6 +67,8 @@ export interface SevenRcOwnerApi {
     pitchId: string,
     input: ConfigurePitchSlotsInput,
   ) => Promise<ConfigurePitchSlotsResult>;
+  /** Retires (false) or reopens (true) a pitch. History is kept; no new bookings while inactive. */
+  setPitchActive: (pitchId: string, input: SetPitchActiveInput) => Promise<Pitch>;
   listVenueReservations: (
     venueId: string,
     dateFrom: string,
@@ -367,6 +370,15 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
           body: JSON.stringify(input),
         },
       );
+    },
+    setPitchActive(pitchId, input) {
+      return request<Pitch>(apiPath('/7rc/pitches/{pitchId}/active', { pitchId }), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(input),
+      });
     },
     listVenueReservations(venueId, dateFrom, dateTo, cacheBuster) {
       const query = new URLSearchParams({ dateFrom, dateTo });

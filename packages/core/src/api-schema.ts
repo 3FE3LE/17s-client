@@ -250,6 +250,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/7rc/pitches/{pitchId}/active': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Retire or reactivate a pitch: inactive pitches take no new bookings and leave public pages (OWNER) */
+    put: operations['SevenReservationsClubController_setPitchActive'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/7rc/pitches/{pitchId}/availability': {
     parameters: {
       query?: never;
@@ -1935,6 +1952,8 @@ export interface components {
     PitchResponseDto: {
       /** Format: uuid */
       id: string;
+      /** @description false = retired: not bookable and hidden from public pages */
+      isActive: boolean;
       /** Format: uuid */
       venueId: string;
       name: string;
@@ -2051,6 +2070,8 @@ export interface components {
     PitchWithPricingResponseDto: {
       /** Format: uuid */
       id: string;
+      /** @description false = retired: not bookable and hidden from public pages */
+      isActive: boolean;
       /** Format: uuid */
       venueId: string;
       name: string;
@@ -2219,6 +2240,10 @@ export interface components {
       noShowDeposit?: 'refund' | 'retain' | 'owner_decides' | null;
       /** @description Free-text conditions for this pitch. Null inherits */
       conditionsText?: string | null;
+    };
+    SetPitchActiveDto: {
+      /** @description false retires the pitch from public pages and new bookings; existing reservations are kept */
+      isActive: boolean;
     };
     /** @enum {string} */
     AvailabilitySlotStatus: 'AVAILABLE' | 'RESERVED' | 'BLOCKED' | 'PAST';
@@ -3752,6 +3777,60 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires OWNER role and venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Pitch not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_setPitchActive: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Pitch id */
+        pitchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetPitchActiveDto'];
+      };
+    };
+    responses: {
+      /** @description Pitch active flag updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PitchResponseDto'];
         };
       };
       /** @description Missing or invalid bearer token */

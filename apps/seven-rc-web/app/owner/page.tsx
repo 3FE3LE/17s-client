@@ -36,6 +36,7 @@ import {
   type OwnerActionKind,
 } from '@/components/reservation-actions';
 import { PitchPriceForm } from '@/components/pitch-price-form';
+import { PitchActiveToggle } from '@/components/pitch-active-toggle';
 import { SlotDurationForm } from '@/components/slot-duration-form';
 import { VenueSettingsForm } from '@/components/venue-settings-form';
 import { PitchBlocksSection } from '@/components/pitch-blocks';
@@ -1024,6 +1025,7 @@ function PitchConfig({
   onRetry: () => void;
 }) {
   const { t } = useTranslation('owner');
+  const { t: tv } = useTranslation('venue');
   const pitch = pitches.find((item) => item.id === selectedId) ?? pitches[0] ?? null;
 
   if (isLoading) return <ListSkeleton rows={1} label={t('page.config.loadingPitches')} />;
@@ -1056,7 +1058,7 @@ function PitchConfig({
             onChangeValue={onSelect}
             options={pitches.map((item) => ({
               value: item.id,
-              label: `${item.name} · ${sportLabel(item.sportType, t)}`,
+              label: `${item.name} · ${sportLabel(item.sportType, t)}${item.isActive ? '' : ` · ${tv('pitchActive.badge')}`}`,
             }))}
           />
         </div>
@@ -1085,6 +1087,11 @@ function PitchConfig({
       />
       <OpeningHoursForm key={`horas-${pitch.id}`} venueId={venueId} pitch={pitch} />
       <SlotDurationForm key={`turno-${pitch.id}`} venueId={venueId} pitch={pitch} />
+      <PitchActiveToggle
+        key={`activa-${pitch.id}-${pitch.isActive}`}
+        venueId={venueId}
+        pitch={pitch}
+      />
     </div>
   );
 }

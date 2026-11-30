@@ -16,6 +16,7 @@ export const errors: CatalogShape<typeof en> = {
   venueNotReady: 'Completa la configuración del complejo antes de publicarlo.',
   venueNotFound: 'Ese complejo ya no existe. Actualiza la página.',
   pitchNotFound: 'Esa cancha ya no existe. Actualiza la página.',
+  pitchInactive: 'Esa cancha está inactiva y no recibe reservas nuevas.',
   reservationNotFound: 'Esa reserva ya no existe. Actualiza la página.',
   seriesNotFound: 'Esa reserva recurrente ya no existe.',
   blockNotFound: 'Ese bloqueo ya no existe. Actualiza la página.',

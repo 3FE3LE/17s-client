@@ -28,6 +28,7 @@ import type {
   ReservationWithVenuePitch,
   SevenRcOwnerApi,
   SevenRcPlayerApi,
+  SetPitchActiveInput,
   UpdateVenueSettingsInput,
   VenueReport,
   VenueReservation,
@@ -157,6 +158,30 @@ export function useSevenRcConfigurePitchSlotsMutation(
         void queryClient.invalidateQueries({ queryKey });
       }
       // Venue readiness (publish checklist) is computed on the server from the pitch hours.
+      void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.ownerVenues });
+      void queryClient.invalidateQueries({
+        queryKey: sevenRcQueryKeys.pitchAvailabilityBase(pitchId),
+      });
+    },
+  });
+}
+
+export function useSevenRcSetPitchActiveMutation(
+  api: SevenRcOwnerApi,
+  pitchId: string,
+  venueId?: string | null,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: SetPitchActiveInput) => api.setPitchActive(pitchId, input),
+    onSuccess: () => {
+      if (venueId) {
+        void queryClient.invalidateQueries({
+          queryKey: sevenRcQueryKeys.ownerVenuePitches(venueId),
+        });
+      }
+      // Publish readiness ignores inactive pitches; availability closes or reopens.
       void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.ownerVenues });
       void queryClient.invalidateQueries({
         queryKey: sevenRcQueryKeys.pitchAvailabilityBase(pitchId),

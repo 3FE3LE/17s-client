@@ -13,6 +13,7 @@ export const errors = {
   venueNotReady: 'Finish setting up the venue before publishing it.',
   venueNotFound: 'That venue no longer exists. Refresh the page.',
   pitchNotFound: 'That pitch no longer exists. Refresh the page.',
+  pitchInactive: 'That pitch is inactive and takes no new bookings.',
   reservationNotFound: 'That reservation no longer exists. Refresh the page.',
   seriesNotFound: 'That recurring booking no longer exists.',
   blockNotFound: 'That block no longer exists. Refresh the page.',
