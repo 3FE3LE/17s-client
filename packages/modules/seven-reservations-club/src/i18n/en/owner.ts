@@ -243,6 +243,7 @@ export const owner = {
       refundMethod: 'Refund method',
       reason: 'Reason',
       reasonHint: 'It is recorded on the booking.',
+      lateRetainedNote: 'Late cancellation: deposit kept per the booked policy.',
     },
     confirm: {
       depositPending:

@@ -51,3 +51,19 @@ export function policySummaryLines(policy: PolicySummaryInput, t: Translate): st
 export function asDepositPolicy(value: string): DepositPolicy {
   return value === 'refund' || value === 'retain' ? value : 'owner_decides';
 }
+
+/** Preselected cancel choice: only a cancel after the booked window follows the late-cancel policy. */
+export function defaultLateCancelDecision(
+  reservation: {
+    startAt: string;
+    policySnapshot: { cancellationWindowHours: number; lateCancelDeposit: string };
+  },
+  now: number,
+): '' | 'refund' | 'none_due' {
+  const deadline =
+    new Date(reservation.startAt).getTime() -
+    reservation.policySnapshot.cancellationWindowHours * 3_600_000;
+  if (now <= deadline) return '';
+  const policy = asDepositPolicy(reservation.policySnapshot.lateCancelDeposit);
+  return policy === 'refund' ? 'refund' : policy === 'retain' ? 'none_due' : '';
+}

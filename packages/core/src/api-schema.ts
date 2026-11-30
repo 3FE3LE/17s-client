@@ -2716,7 +2716,7 @@ export interface components {
     };
     CancelReservationByOwnerDto: {
       /**
-       * @description Required when the reservation has paid money. `refund` records a refund payment; `none_due` confirms nothing is owed.
+       * @description Required when the reservation has paid money, except after the booked cancellation window when its late-cancel policy is `retain` (nothing is owed) or `refund` (then only `method` is needed). `refund` records a refund payment; `none_due` confirms nothing is owed.
        * @enum {string}
        */
       refundDecision?: 'refund' | 'none_due';

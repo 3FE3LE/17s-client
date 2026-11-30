@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asDepositPolicy, policySummaryLines } from './deposit-policy';
+import { asDepositPolicy, defaultLateCancelDecision, policySummaryLines } from './deposit-policy';
 import { tEn, tEs } from './test-translate';
 
 describe('deposit policy copy', () => {
@@ -59,5 +59,23 @@ describe('deposit policy copy', () => {
   it('reads unknown values as owner decides', () => {
     expect(asDepositPolicy('refund')).toBe('refund');
     expect(asDepositPolicy('weird')).toBe('owner_decides');
+  });
+});
+
+describe('defaultLateCancelDecision', () => {
+  const NOW = Date.parse('2026-10-05T15:00:00.000Z');
+  const reservation = (hoursToStart: number, lateCancelDeposit: string) => ({
+    startAt: new Date(NOW + hoursToStart * 3_600_000).toISOString(),
+    policySnapshot: { cancellationWindowHours: 24, lateCancelDeposit },
+  });
+
+  it('follows the late-cancel policy only after the window', () => {
+    expect(defaultLateCancelDecision(reservation(10, 'refund'), NOW)).toBe('refund');
+    expect(defaultLateCancelDecision(reservation(10, 'retain'), NOW)).toBe('none_due');
+    expect(defaultLateCancelDecision(reservation(10, 'owner_decides'), NOW)).toBe('');
+  });
+
+  it('leaves an on-time cancel to the owner', () => {
+    expect(defaultLateCancelDecision(reservation(48, 'retain'), NOW)).toBe('');
   });
 });
