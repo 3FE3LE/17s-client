@@ -31,6 +31,7 @@ const PITCH = {
   sportType: 'football',
   capacity: 14,
   slotDurationMinutes: 60,
+  startStepMinutes: 60,
   basePriceMinor: 12000000,
   depositPercent: 30,
   depositFromMinutes: 0,
@@ -94,6 +95,7 @@ function availabilityDto(date: string): Availability {
         timezone: TIME_ZONE,
         currency: 'COP',
         slotDurationMinutes: PITCH.slotDurationMinutes,
+        startStepMinutes: PITCH.startStepMinutes,
         pitchName: PITCH.name,
         sportType: PITCH.sportType,
         slots: SLOT_HOURS.map((hour) => {

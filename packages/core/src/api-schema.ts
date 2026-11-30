@@ -1902,6 +1902,8 @@ export interface components {
       capacity: number;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       /**
        * @example {
        *       "1": {
@@ -2016,6 +2018,8 @@ export interface components {
       capacity: number;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       /**
        * @example {
        *       "1": {
@@ -2083,6 +2087,11 @@ export interface components {
        * @example 60
        */
       slotDurationMinutes?: number;
+      /**
+       * @description Granularity of booking start and end times in minutes; must divide the slot duration. Slots are priced pro-rata per minute.
+       * @example 30
+       */
+      startStepMinutes?: number;
       /** @description Weekly opening hours configuration used to derive slots dynamically */
       openingHours: components['schemas']['OpeningHourItemDto'][];
     };
@@ -2090,6 +2099,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       openingHours: {
         [key: string]: {
           /** @example 10:00 */
@@ -2196,6 +2207,8 @@ export interface components {
       currency: string;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       slots: components['schemas']['AvailabilitySlotResponseDto'][];
     };
     CreateReservationDto: {
@@ -2684,6 +2697,8 @@ export interface components {
       sportType: string;
       capacity: number;
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       basePriceMinor: number;
       /** @description Resolved: pitch override, else venue value */
       depositPercent: number;
@@ -2742,6 +2757,8 @@ export interface components {
       currency: string;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       slots: components['schemas']['AvailabilitySlotResponseDto'][];
       pitchName: string;
       sportType: string;

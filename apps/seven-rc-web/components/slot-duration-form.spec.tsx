@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +15,7 @@ const pitch = {
   id: 'p1',
   name: 'Cancha 1',
   slotDurationMinutes: 60,
+  startStepMinutes: 30,
   openingHours: { '1': { openTime: '08:00', closeTime: '22:00' } },
 } as unknown as PitchWithPricing;
 
@@ -39,6 +40,7 @@ describe('SlotDurationForm', () => {
     expect(configure).toHaveBeenCalledWith({
       openingHours: [{ dayOfWeek: 1, openTime: '08:00', closeTime: '22:00' }],
       slotDurationMinutes: 90,
+      startStepMinutes: 30,
     });
   });
 
@@ -56,6 +58,34 @@ describe('SlotDurationForm', () => {
 
     expect(
       await screen.findByText('La duración del turno debe estar entre 30 y 240 minutos.'),
+    ).toBeTruthy();
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it('saves a new start step', async () => {
+    render(<SlotDurationForm venueId="v1" pitch={pitch} />);
+    const step = screen.getByLabelText('Paso de inicio (minutos)');
+    await userEvent.clear(step);
+    await userEvent.type(step, '15');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar duración' }));
+
+    await waitFor(() => expect(configure).toHaveBeenCalled());
+    expect(configure).toHaveBeenCalledWith({
+      openingHours: [{ dayOfWeek: 1, openTime: '08:00', closeTime: '22:00' }],
+      slotDurationMinutes: 60,
+      startStepMinutes: 15,
+    });
+  });
+
+  it('rejects a start step that does not divide the duration', async () => {
+    render(<SlotDurationForm venueId="v1" pitch={pitch} />);
+    const step = screen.getByLabelText('Paso de inicio (minutos)');
+    await userEvent.clear(step);
+    await userEvent.type(step, '45');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar duración' }));
+
+    expect(
+      await screen.findByText('El paso de inicio debe dividir la duración del turno.'),
     ).toBeTruthy();
     expect(configure).not.toHaveBeenCalled();
   });

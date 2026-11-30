@@ -337,7 +337,11 @@ export const venue: CatalogShape<typeof en> = {
   slotDuration: {
     title: 'Duración del turno',
     label: 'Minutos por turno',
-    hint: 'Cada reserva dura esto. Las reservas ya hechas conservan su horario.',
+    hint: 'Duración mínima de una reserva. Las reservas ya hechas conservan su horario.',
+    stepLabel: 'Paso de inicio (minutos)',
+    stepHint: 'Las reservas empiezan y terminan en este paso; el precio se prorratea por minuto.',
+    stepRange: 'El paso de inicio debe estar entre 15 y 240 minutos.',
+    stepDivides: 'El paso de inicio debe dividir la duración del turno.',
     unchanged: 'La duración ya era esa. No hubo cambios.',
     saved: 'Los turnos de {{pitch}} ahora duran {{duration}}.',
     save: 'Guardar duración',
