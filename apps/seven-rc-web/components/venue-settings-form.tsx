@@ -28,6 +28,7 @@ const SERVER_FIELD_MAP = {
   checkInGraceMinutes: 'checkInGraceMinutes',
   cancellationWindowHours: 'cancellationWindowHours',
   bookingHorizonDays: 'bookingHorizonDays',
+  maxActiveReservationsPerPhone: 'maxActiveReservationsPerPhone',
 } as const;
 
 const E164_PATTERN = /^\+[1-9]\d{7,14}$/;
@@ -53,6 +54,11 @@ function buildSettingsSchema(countryCode: string, hadPhone: boolean) {
       noShowDeposit: z.enum(POLICY_VALUES),
       conditionsText: z.string().max(1000),
       bookingHorizonDays: intInRange(1, 180, 'settings.errors.bookingHorizonDays'),
+      maxActiveReservationsPerPhone: intInRange(
+        0,
+        50,
+        'settings.errors.maxActiveReservationsPerPhone',
+      ),
     })
     .superRefine((values, issues) => {
       const phone = normalizePhone(values.contactPhone, countryCode);
@@ -89,7 +95,8 @@ function NumberField({
     | 'holdMinutes'
     | 'checkInGraceMinutes'
     | 'cancellationWindowHours'
-    | 'bookingHorizonDays';
+    | 'bookingHorizonDays'
+    | 'maxActiveReservationsPerPhone';
   label: string;
   min: number;
   max: number;
@@ -148,6 +155,7 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
       noShowDeposit: venue.noShowDeposit,
       conditionsText: venue.conditionsText ?? '',
       bookingHorizonDays: String(venue.bookingHorizonDays),
+      maxActiveReservationsPerPhone: String(venue.maxActiveReservationsPerPhone),
     },
   });
   const depositValue = Number(watch('depositPercent').trim() || Number.NaN);
@@ -170,6 +178,7 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
           noShowDeposit: values.noShowDeposit,
           conditionsText: values.conditionsText.trim(),
           bookingHorizonDays: Number(values.bookingHorizonDays),
+          maxActiveReservationsPerPhone: Number(values.maxActiveReservationsPerPhone),
         });
         if (phone) setValue('contactPhone', phone);
         const keeping = saved.reservationsKeepingPolicy ?? 0;
@@ -343,6 +352,15 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
           max={180}
           step={1}
           hint={t('settings.bookingHorizonDays.hint')}
+        />
+        <NumberField
+          control={control}
+          name="maxActiveReservationsPerPhone"
+          label={t('settings.maxActiveReservationsPerPhone.label')}
+          min={0}
+          max={50}
+          step={1}
+          hint={t('settings.maxActiveReservationsPerPhone.hint')}
         />
       </div>
       <div className="grid gap-sm sm:max-w-[280px]">

@@ -26,6 +26,7 @@ const venue = {
   noShowDeposit: 'retain',
   conditionsText: '',
   bookingHorizonDays: 30,
+  maxActiveReservationsPerPhone: 3,
 } as unknown as OwnerVenue;
 
 async function replace(label: string, value: string) {
@@ -54,6 +55,7 @@ describe('VenueSettingsForm', () => {
         holdMinutes: 60,
         checkInGraceMinutes: 10,
         bookingHorizonDays: 30,
+        maxActiveReservationsPerPhone: 3,
       }),
     );
   });
