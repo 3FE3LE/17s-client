@@ -35,7 +35,9 @@ export const errors: CatalogShape<typeof en> = {
   paymentNotAllowed:
     'Esta reserva ya no admite pagos. Si devolviste dinero, regístralo como devolución.',
   refundExceedsPaid: 'La devolución supera lo que se ha pagado.',
-  reservationNotStarted: 'El turno aún no empieza. Podrás marcarlo cuando haya pasado la hora.',
+  reservationNotStarted:
+    'Aún es pronto para esta acción. Inténtalo más cerca de la hora del turno.',
+  reservationAlreadyEnded: 'El turno ya terminó, así que ya no se puede registrar la llegada.',
   noOccurrenceBooked: 'No se pudo reservar ninguna de las fechas. Elige otras fechas u horarios.',
   invalidDateRange: 'La fecha final debe ser igual o posterior a la inicial.',
   dateRangeTooLong: 'El rango de fechas no puede superar {{maxDays}} días.',

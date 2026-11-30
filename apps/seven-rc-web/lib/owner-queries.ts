@@ -33,6 +33,7 @@ import {
   useSevenRcConfirmVenueReservationMutation,
   useSevenRcConfigurePitchSlotsMutation,
   useSevenRcCustomerHistoryQuery,
+  useSevenRcCheckInMutation,
   useSevenRcMarkNoShowMutation,
   useSevenRcOwnerCancelReservationMutation,
   useSevenRcRecordReservationPaymentMutation,
@@ -148,6 +149,11 @@ export function useCreateRecurringReservationMutation(venueId: string) {
 export function useCancelReservationSeriesMutation(venueId?: string | null) {
   const api = useOwnerApi();
   return useSevenRcCancelReservationSeriesMutation(api, venueId);
+}
+
+export function useCheckInMutation(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcCheckInMutation(api, venueId);
 }
 
 export function useMarkNoShowMutation(venueId?: string | null) {

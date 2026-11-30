@@ -321,6 +321,15 @@ export function useSevenRcRecordReservationPaymentMutation(
   });
 }
 
+export function useSevenRcCheckInMutation(api: SevenRcOwnerApi, venueId?: string | null) {
+  const invalidate = useInvalidateOwnerReservation(venueId);
+
+  return useMutation<ReservationBase, Error, string>({
+    mutationFn: (reservationId) => api.checkInReservation(reservationId),
+    onSuccess: invalidate,
+  });
+}
+
 export function useSevenRcMarkNoShowMutation(api: SevenRcOwnerApi, venueId?: string | null) {
   const invalidate = useInvalidateOwnerReservation(venueId);
 

@@ -32,7 +32,8 @@ export const errors = {
   paymentNotAllowed:
     'This reservation no longer accepts payments. If you returned money, record it as a refund.',
   refundExceedsPaid: 'The refund is higher than what was paid.',
-  reservationNotStarted: 'The slot has not started yet. You can mark it once the time has passed.',
+  reservationNotStarted: 'It is too early for this action. Try again closer to the slot start.',
+  reservationAlreadyEnded: 'This slot already ended, so it can no longer be checked in.',
   noOccurrenceBooked: 'None of the dates could be booked. Pick other dates or times.',
   invalidDateRange: 'The end date must be the same as or after the start date.',
   dateRangeTooLong: 'The date range cannot be longer than {{maxDays}} days.',

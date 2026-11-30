@@ -174,6 +174,15 @@ export const owner = {
         done: 'You rejected the request of {{name}}.',
         fallback: 'Could not reject the request.',
       },
+      check_in: {
+        title: 'Check in this booking?',
+        confirm: 'Check in',
+        pending: 'Saving…',
+        dismiss: 'Back',
+        body: 'Confirms the player arrived. The booking will not be marked as a no-show automatically.',
+        done: 'You checked in {{name}}.',
+        fallback: 'Could not check in the booking.',
+      },
       complete: {
         title: 'Mark as completed?',
         confirm: 'Mark completed',
@@ -255,6 +264,7 @@ export const owner = {
     rowActions: {
       pay: 'Record payment',
       refund: 'Record refund',
+      checkIn: 'Check in',
       complete: 'Mark completed',
       noShow: 'Mark no-show',
       cancel: 'Cancel booking',

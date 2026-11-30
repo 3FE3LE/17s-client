@@ -20,6 +20,7 @@ const venue = {
   depositPercent: 30,
   depositFromMinutes: 0,
   holdMinutes: 60,
+  checkInGraceMinutes: 10,
   cancellationWindowHours: 24,
   lateCancelDeposit: 'retain',
   noShowDeposit: 'retain',
@@ -51,6 +52,7 @@ describe('VenueSettingsForm', () => {
         depositPercent: 50,
         depositFromMinutes: 90,
         holdMinutes: 60,
+        checkInGraceMinutes: 10,
         bookingHorizonDays: 30,
       }),
     );

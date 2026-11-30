@@ -25,6 +25,7 @@ const SERVER_FIELD_MAP = {
   depositPercent: 'depositPercent',
   depositFromMinutes: 'depositFromMinutes',
   holdMinutes: 'holdMinutes',
+  checkInGraceMinutes: 'checkInGraceMinutes',
   cancellationWindowHours: 'cancellationWindowHours',
   bookingHorizonDays: 'bookingHorizonDays',
 } as const;
@@ -46,6 +47,7 @@ function buildSettingsSchema(countryCode: string, hadPhone: boolean) {
       depositPercent: intInRange(0, 100, 'policyErrors.depositPercent'),
       depositFromMinutes: intInRange(0, 1440, 'policyErrors.depositFromMinutes'),
       holdMinutes: intInRange(5, 1440, 'policyErrors.holdMinutes'),
+      checkInGraceMinutes: intInRange(0, 120, 'settings.errors.checkInGraceMinutes'),
       cancellationWindowHours: intInRange(0, 168, 'policyErrors.cancellationWindowHours'),
       lateCancelDeposit: z.enum(POLICY_VALUES),
       noShowDeposit: z.enum(POLICY_VALUES),
@@ -85,6 +87,7 @@ function NumberField({
     | 'depositPercent'
     | 'depositFromMinutes'
     | 'holdMinutes'
+    | 'checkInGraceMinutes'
     | 'cancellationWindowHours'
     | 'bookingHorizonDays';
   label: string;
@@ -139,6 +142,7 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
       depositPercent: String(venue.depositPercent),
       depositFromMinutes: String(venue.depositFromMinutes),
       holdMinutes: String(venue.holdMinutes),
+      checkInGraceMinutes: String(venue.checkInGraceMinutes),
       cancellationWindowHours: String(venue.cancellationWindowHours),
       lateCancelDeposit: venue.lateCancelDeposit,
       noShowDeposit: venue.noShowDeposit,
@@ -160,6 +164,7 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
           depositPercent: Number(values.depositPercent),
           depositFromMinutes: Number(values.depositFromMinutes),
           holdMinutes: Number(values.holdMinutes),
+          checkInGraceMinutes: Number(values.checkInGraceMinutes),
           cancellationWindowHours: Number(values.cancellationWindowHours),
           lateCancelDeposit: values.lateCancelDeposit,
           noShowDeposit: values.noShowDeposit,
@@ -268,6 +273,15 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
           max={1440}
           step={5}
           hint={t('settings.holdMinutes.hint')}
+        />
+        <NumberField
+          control={control}
+          name="checkInGraceMinutes"
+          label={t('settings.checkInGraceMinutes.label')}
+          min={0}
+          max={120}
+          step={5}
+          hint={t('settings.checkInGraceMinutes.hint')}
         />
         <NumberField
           control={control}
