@@ -57,6 +57,10 @@ export const errors: CatalogShape<typeof en> = {
     'Ese bloqueo se cruza con reservas activas. Cancélalas primero o cambia el horario.',
   policyChanged:
     'El complejo cambió sus condiciones mientras reservabas. Revísalas e inténtalo de nuevo.',
+  phoneBlocked: 'Ese teléfono no puede reservar en línea en este complejo. Contacta al complejo.',
+  activeReservationLimit:
+    'Este teléfono ya tiene el máximo de {{max}} reservas por venir. Espera a que se juegue una o cancélala.',
+  blockedPhoneNotFound: 'Ese teléfono bloqueado ya no existe.',
   depositOutcomeRequired: 'Elige qué pasa con el anticipo.',
   refundDecisionRequired: 'Elige si se devuelve el dinero ya pagado.',
 };

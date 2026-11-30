@@ -2,8 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import type {
+  BlockedPhone,
+  BlockPhoneInput,
   ConfigurePitchPolicyInput,
   CustomerHistory,
+  PhoneFlag,
   MarkNoShowInput,
   ConfigurePitchPricingInput,
   ConfigurePitchSlotsInput,
@@ -64,6 +67,9 @@ export const sevenRcQueryKeys = {
     ['seven-rc', 'player', 'venues', venueId, 'pitches'] as const,
   customerHistory: (venueId: string, phone: string) =>
     ['seven-rc', 'owner', 'venues', venueId, 'customer-history', phone] as const,
+  phoneFlags: (venueId: string) => ['seven-rc', 'owner', 'venues', venueId, 'phone-flags'] as const,
+  blockedPhones: (venueId: string) =>
+    ['seven-rc', 'owner', 'venues', venueId, 'blocked-phones'] as const,
   ownerVenueBlocksBase: ['seven-rc', 'owner', 'venue-blocks'] as const,
   ownerVenueBlocks: (venueId: string, dateFrom: string, dateTo: string) =>
     ['seven-rc', 'owner', 'venue-blocks', venueId, dateFrom, dateTo] as const,
@@ -403,6 +409,51 @@ export function useSevenRcCustomerHistoryQuery(
     queryFn: () => api.getCustomerHistory(venueId as string, phone as string),
     enabled: Boolean(venueId && phone),
     staleTime: 60_000,
+  });
+}
+
+/** Phones with no-shows or late cancels at one venue. Disabled until the venue is known. */
+export function useSevenRcPhoneFlagsQuery(api: SevenRcOwnerApi, venueId?: string | null) {
+  return useQuery<PhoneFlag[]>({
+    queryKey: sevenRcQueryKeys.phoneFlags(venueId ?? 'missing'),
+    queryFn: () => api.listPhoneFlags(venueId as string),
+    enabled: Boolean(venueId),
+    staleTime: 60_000,
+  });
+}
+
+export function useSevenRcBlockedPhonesQuery(api: SevenRcOwnerApi, venueId?: string | null) {
+  return useQuery<BlockedPhone[]>({
+    queryKey: sevenRcQueryKeys.blockedPhones(venueId ?? 'missing'),
+    queryFn: () => api.listBlockedPhones(venueId as string),
+    enabled: Boolean(venueId),
+    staleTime: 60_000,
+  });
+}
+
+function useInvalidateBlockedPhones(venueId: string) {
+  const queryClient = useQueryClient();
+  return async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.blockedPhones(venueId) }),
+      queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.phoneFlags(venueId) }),
+    ]);
+  };
+}
+
+export function useSevenRcBlockPhoneMutation(api: SevenRcOwnerApi, venueId: string) {
+  const invalidate = useInvalidateBlockedPhones(venueId);
+  return useMutation({
+    mutationFn: (input: BlockPhoneInput) => api.blockPhone(venueId, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSevenRcUnblockPhoneMutation(api: SevenRcOwnerApi, venueId: string) {
+  const invalidate = useInvalidateBlockedPhones(venueId);
+  return useMutation({
+    mutationFn: (blockedId: string) => api.unblockPhone(venueId, blockedId),
+    onSuccess: invalidate,
   });
 }
 
