@@ -63,6 +63,9 @@ export const sevenRcQueryKeys = {
     ['seven-rc', 'player', 'venues', venueId, 'pitches'] as const,
   customerHistory: (venueId: string, phone: string) =>
     ['seven-rc', 'owner', 'venues', venueId, 'customer-history', phone] as const,
+  ownerVenueBlocksBase: ['seven-rc', 'owner', 'venue-blocks'] as const,
+  ownerVenueBlocks: (venueId: string, dateFrom: string, dateTo: string) =>
+    ['seven-rc', 'owner', 'venue-blocks', venueId, dateFrom, dateTo] as const,
   pitchBlocks: (pitchId: string) => ['seven-rc', 'pitches', pitchId, 'blocks'] as const,
   pitchAvailabilityBase: (pitchId: string) =>
     ['seven-rc', 'pitches', pitchId, 'availability'] as const,
@@ -176,6 +179,31 @@ export function useSevenRcOwnerVenueReservationsQuery(
         throw new Error('Venue id is required');
       }
       return api.listVenueReservations(venueId, dateFrom, dateTo);
+    },
+    enabled: Boolean(venueId),
+    staleTime: 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    ...options,
+  });
+}
+
+/** Blocks of all pitches in the range, for the owner calendar (one request, not one per pitch). */
+export function useSevenRcOwnerVenueBlocksQuery(
+  api: SevenRcOwnerApi,
+  venueId: string | null,
+  dateFrom: string,
+  dateTo: string,
+  options?: SevenRcRefreshOptions<PitchBlock[]>,
+) {
+  return useQuery<PitchBlock[]>({
+    queryKey: sevenRcQueryKeys.ownerVenueBlocks(venueId ?? 'missing', dateFrom, dateTo),
+    queryFn: () => {
+      if (!venueId) {
+        throw new Error('Venue id is required');
+      }
+      return api.listVenueBlocks(venueId, dateFrom, dateTo);
     },
     enabled: Boolean(venueId),
     staleTime: 60 * 1000,
@@ -559,6 +587,7 @@ function useInvalidatePitchBlocks(pitchId: string) {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.pitchBlocks(pitchId) });
+    void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.ownerVenueBlocksBase });
     void queryClient.invalidateQueries({
       queryKey: sevenRcQueryKeys.pitchAvailabilityBase(pitchId),
     });

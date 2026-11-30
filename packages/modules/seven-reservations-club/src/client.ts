@@ -6,6 +6,7 @@ export {
   type SevenReservationsClubRoleSource,
 } from './onboarding-role';
 export * from './sdk/seven-rc-api';
+export * from './calendar';
 export * from './components/OnboardingRoleSelector';
 export * from './query/RoleDataSourceProvider';
 export * from './query/role-data-source';

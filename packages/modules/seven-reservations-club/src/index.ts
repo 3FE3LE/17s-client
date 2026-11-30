@@ -1,6 +1,7 @@
 import { z } from 'zod';
 export * from './onboarding-role';
 export * from './sdk/seven-rc-api';
+export * from './calendar';
 
 export const SevenReservationsClubEntitySchema = z.object({
   id: z.string().uuid(),

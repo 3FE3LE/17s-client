@@ -36,3 +36,15 @@ describe('ownerCancelReservation', () => {
     expect(init.body).toBeUndefined();
   });
 });
+
+describe('listVenueBlocks', () => {
+  it('requests the venue blocks for a venue-local date range, uncached', async () => {
+    fetchMock.mockResolvedValue(new Response('[]', { status: 200 }));
+    await api().listVenueBlocks('v1', '2026-10-05', '2026-10-11');
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.test/7rc/venues/v1/blocks?dateFrom=2026-10-05&dateTo=2026-10-11');
+    expect(init.method).toBe('GET');
+    expect(init.cache).toBe('no-store');
+  });
+});

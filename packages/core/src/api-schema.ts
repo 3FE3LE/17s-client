@@ -528,6 +528,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/7rc/venues/{venueId}/blocks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List active pitch blocks of a venue by date range (OWNER) */
+    get: operations['SevenReservationsClubController_listVenueBlocks'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/7rc/pitches/{pitchId}/blocks/{blockId}': {
     parameters: {
       query?: never;
@@ -4916,6 +4933,70 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PitchBlockConflictResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_listVenueBlocks: {
+    parameters: {
+      query: {
+        /** @description Range start, venue-local date (inclusive) */
+        dateFrom: string;
+        /** @description Range end, venue-local date (inclusive) */
+        dateTo: string;
+      };
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Active blocks of all venue pitches overlapping the range */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PitchBlockResponseDto'][];
+        };
+      };
+      /** @description Invalid date range */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires OWNER role and venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
     };
