@@ -13,14 +13,23 @@ import { useTranslation } from '@17suit/i18n/react';
 import { AppBadge, AppButton, AppFrame } from '@17suit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { OwnerCalendar, columnHeading, type CalendarColumn } from '@/components/owner-calendar';
-import { InlineError, ListSkeleton, SelectField } from '@/components/seven-rc-ui';
+import { useState, type ReactNode } from 'react';
+import { useNow } from '@/lib/use-now';
+import {
+  OwnerCalendar,
+  columnHeading,
+  type CalendarColumn,
+  type EmptySlotPick,
+} from '@/components/owner-calendar';
+import { OwnerReservationSection } from '@/components/owner-reservation-form';
+import { RowActions, useReservationActions } from '@/components/reservation-actions';
+import { InlineError, InlineStatus, ListSkeleton, SelectField } from '@/components/seven-rc-ui';
 import {
   useOwnerVenueBlocksQuery,
   useOwnerVenuePitchesQuery,
   useOwnerVenueReservationsQuery,
   useOwnerVenuesQuery,
+  type VenueReservation,
 } from '@/lib/owner-queries';
 import { describeError } from '@/lib/seven-rc-errors';
 import {
@@ -96,6 +105,36 @@ function CalendarWorkspace() {
   const events = buildCalendarEvents(reservationsQuery.data ?? [], blocksQuery.data ?? []);
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   const selectedEvent = selected ? (events.find((item) => item.id === selected.id) ?? null) : null;
+  // A reservation form opened from an empty gap (or the New reservation button).
+  // `seq` remounts the form so a new gap replaces the previous prefill.
+  const [booking, setBooking] = useState<{ seq: number; pick: EmptySlotPick | null } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [mountedAt] = useState(() => Date.now());
+  const now = useNow() || mountedAt;
+  const actions = useReservationActions({
+    venueId,
+    timeZone,
+    now,
+    onError: () => {
+      void reservationsQuery.refetch();
+      void blocksQuery.refetch();
+    },
+    onDone: ({ message }) => {
+      setNotice(message);
+      setSelected(null);
+    },
+    onPaymentRecorded: ({ message }) => setNotice(message),
+  });
+  const selectedReservation: VenueReservation | null =
+    selectedEvent && selectedEvent.kind !== 'block'
+      ? ((reservationsQuery.data ?? []).find((item) => item.id === selectedEvent.id) ?? null)
+      : null;
+  const startBooking = (pick: EmptySlotPick | null) => {
+    setSelected(null);
+    setNotice(null);
+    setBooking((current) => ({ seq: (current?.seq ?? 0) + 1, pick }));
+  };
 
   const columns: CalendarColumn[] =
     view === 'day'
@@ -104,6 +143,7 @@ function CalendarWorkspace() {
           dateKey: day,
           pitchId: pitch.id,
           heading: pitch.name,
+          stepMinutes: pitch.startStepMinutes,
         }))
       : weekPitch
         ? Array.from({ length: 7 }, (_, index) => {
@@ -112,6 +152,7 @@ function CalendarWorkspace() {
               key: dateKey,
               dateKey,
               pitchId: weekPitch.id,
+              stepMinutes: weekPitch.startStepMinutes,
               ...columnHeading(dateKey, locale),
             };
           })
@@ -233,6 +274,11 @@ function CalendarWorkspace() {
             options={pitches.map((item) => ({ value: item.id, label: item.name }))}
           />
         ) : null}
+        {venue && pitches.length > 0 ? (
+          <AppButton variant="primary" compact fullWidth={false} onPress={() => startBooking(null)}>
+            {t('calendar.book.open')}
+          </AppButton>
+        ) : null}
       </form>
 
       {loadError ? (
@@ -253,8 +299,15 @@ function CalendarWorkspace() {
             timeZone={timeZone}
             label={gridLabel}
             selectedEventId={selectedEvent?.id ?? null}
-            onSelectEvent={setSelected}
+            onSelectEvent={(event) => {
+              setBooking(null);
+              setNotice(null);
+              setSelected(event);
+            }}
+            onSelectEmptySlot={startBooking}
           />
+          <p className="m-0 text-sm leading-[18px] text-muted">{t('calendar.book.hint')}</p>
+          <InlineStatus message={notice} />
           {events.length === 0 ? (
             <p className="m-0 text-md leading-[1.5] text-muted">{t('calendar.empty')}</p>
           ) : null}
@@ -264,8 +317,62 @@ function CalendarWorkspace() {
               pitchName={pitches.find((item) => item.id === selectedEvent.pitchId)?.name ?? ''}
               timeZone={timeZone}
               onClose={() => setSelected(null)}
+              actions={
+                selectedReservation ? (
+                  <RowActions
+                    reservation={selectedReservation}
+                    now={now}
+                    onAction={(kind) => {
+                      setNotice(null);
+                      actions.openAction(kind, selectedReservation, 'agenda');
+                    }}
+                    onPayment={() => {
+                      setNotice(null);
+                      actions.openPayment(selectedReservation, 'agenda');
+                    }}
+                  />
+                ) : null
+              }
             />
           ) : null}
+          {venue && booking ? (
+            <div className="grid gap-sm">
+              <div className="flex justify-end">
+                <AppButton
+                  variant="neutral"
+                  compact
+                  fullWidth={false}
+                  onPress={() => setBooking(null)}
+                >
+                  {t('calendar.book.close')}
+                </AppButton>
+              </div>
+              <OwnerReservationSection
+                key={`${venue.id}-${booking.seq}`}
+                venue={venue}
+                pitches={pitches}
+                timeZone={timeZone}
+                todayKey={todayKey}
+                prefill={
+                  booking.pick
+                    ? {
+                        pitchId: booking.pick.pitchId,
+                        date: booking.pick.dateKey,
+                        minute: booking.pick.minute,
+                      }
+                    : {
+                        date: day,
+                        ...(view === 'week' && weekPitch ? { pitchId: weekPitch.id } : {}),
+                      }
+                }
+                onCreated={() => {
+                  void reservationsQuery.refetch();
+                  void blocksQuery.refetch();
+                }}
+              />
+            </div>
+          ) : null}
+          {actions.dialogs}
         </>
       ) : null}
     </AppFrame>
@@ -297,11 +404,13 @@ function EventDetail({
   pitchName,
   timeZone,
   onClose,
+  actions,
 }: {
   event: CalendarEvent;
   pitchName: string;
   timeZone: string;
   onClose: () => void;
+  actions: ReactNode;
 }) {
   const { t, i18n } = useTranslation('owner');
   const locale = i18n.language;
@@ -345,11 +454,12 @@ function EventDetail({
           </div>
         ) : null}
       </dl>
-      <p className="m-0">
+      <div className="flex flex-wrap items-center gap-sm">
+        {actions}
         <Link href="/owner" className="text-text underline">
           {isBlock ? t('calendar.detail.manageBlock') : t('calendar.detail.manage')}
         </Link>
-      </p>
+      </div>
     </section>
   );
 }

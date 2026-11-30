@@ -486,6 +486,11 @@ export const owner = {
       noName: 'No name',
       summary: '{{label}}, {{status}}, {{time}}',
     },
+    book: {
+      open: 'New reservation',
+      close: 'Close form',
+      hint: 'Select an empty gap in the grid to reserve it, or use New reservation.',
+    },
     detail: {
       title: 'Detail',
       close: 'Close detail',
