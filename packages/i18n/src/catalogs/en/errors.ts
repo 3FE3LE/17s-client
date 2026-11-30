@@ -52,6 +52,10 @@ export const errors = {
     'That block overlaps active reservations. Cancel them first or change the time.',
   policyChanged:
     'The venue changed its conditions while you were booking. Review them and try again.',
+  phoneBlocked: 'That phone cannot book online at this venue. Contact the venue.',
+  activeReservationLimit:
+    'This phone already has the maximum of {{max}} upcoming bookings. Wait for one to be played or cancel it.',
+  blockedPhoneNotFound: 'That blocked phone no longer exists.',
   depositOutcomeRequired: 'Choose what happens to the deposit.',
   refundDecisionRequired: 'Choose whether to refund the money already paid.',
 } as const;

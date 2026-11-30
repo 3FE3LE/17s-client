@@ -48,3 +48,34 @@ describe('listVenueBlocks', () => {
     expect(init.cache).toBe('no-store');
   });
 });
+
+describe('anti-abuse phones', () => {
+  it('lists phone flags and blocked phones for the venue', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response('[]', { status: 200 })));
+    await api().listPhoneFlags('v1');
+    await api().listBlockedPhones('v1');
+
+    const urls = fetchMock.mock.calls.map((call) => (call as [string])[0]);
+    expect(urls).toEqual([
+      'https://api.test/7rc/venues/v1/phone-flags',
+      'https://api.test/7rc/venues/v1/blocked-phones',
+    ]);
+  });
+
+  it('blocks a phone with a JSON body and unblocks by id', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response('{}', { status: 201 })));
+    await api().blockPhone('v1', { phone: '+573001234567', reason: 'spam' });
+    await api().unblockPhone('v1', 'b1');
+
+    const [blockUrl, blockInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(blockUrl).toBe('https://api.test/7rc/venues/v1/blocked-phones');
+    expect(blockInit.method).toBe('POST');
+    expect(JSON.parse(blockInit.body as string)).toEqual({
+      phone: '+573001234567',
+      reason: 'spam',
+    });
+    const [unblockUrl, unblockInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(unblockUrl).toBe('https://api.test/7rc/venues/v1/blocked-phones/b1');
+    expect(unblockInit.method).toBe('DELETE');
+  });
+});

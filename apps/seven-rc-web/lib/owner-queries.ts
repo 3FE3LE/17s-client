@@ -34,6 +34,10 @@ import {
   useSevenRcConfigurePitchSlotsMutation,
   useSevenRcSetPitchActiveMutation,
   useSevenRcCustomerHistoryQuery,
+  useSevenRcPhoneFlagsQuery,
+  useSevenRcBlockedPhonesQuery,
+  useSevenRcBlockPhoneMutation,
+  useSevenRcUnblockPhoneMutation,
   useSevenRcCheckInMutation,
   useSevenRcMarkNoShowMutation,
   useSevenRcOwnerCancelReservationMutation,
@@ -181,6 +185,26 @@ export function useMarkNoShowMutation(venueId?: string | null) {
 export function useCustomerHistoryQuery(venueId?: string | null, phone?: string | null) {
   const api = useOwnerApi();
   return useSevenRcCustomerHistoryQuery(api, venueId, phone);
+}
+
+export function usePhoneFlagsQuery(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcPhoneFlagsQuery(api, venueId);
+}
+
+export function useBlockedPhonesQuery(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcBlockedPhonesQuery(api, venueId);
+}
+
+export function useBlockPhoneMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcBlockPhoneMutation(api, venueId);
+}
+
+export function useUnblockPhoneMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcUnblockPhoneMutation(api, venueId);
 }
 
 export function useCompleteReservationMutation(venueId?: string | null) {

@@ -233,6 +233,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/7rc/venues/{venueId}/phone-flags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Phones with no-shows or late cancels at the venue, worst first (OWNER). Informational, no automatic sanction */
+    get: operations['SevenReservationsClubController_listPhoneFlags'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/blocked-phones': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Phones barred from booking online (OWNER) */
+    get: operations['SevenReservationsClubController_listBlockedPhones'];
+    put?: never;
+    /** Bar a phone from booking online at the venue (OWNER, idempotent) */
+    post: operations['SevenReservationsClubController_blockPhone'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/blocked-phones/{blockedId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unblock a phone (OWNER) */
+    delete: operations['SevenReservationsClubController_unblockPhone'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/7rc/pitches/{pitchId}/policy': {
     parameters: {
       query?: never;
@@ -1810,6 +1862,8 @@ export interface components {
       depositFromMinutes: number;
       /** @example 10 */
       checkInGraceMinutes: number;
+      /** @description Max active future online reservations per phone. 0 = no cap */
+      maxActiveReservationsPerPhone: number;
       holdMinutes: number;
       cancellationWindowHours: number;
       lateCancelDeposit: components['schemas']['DepositPolicy'];
@@ -1853,6 +1907,8 @@ export interface components {
       depositFromMinutes: number;
       /** @example 10 */
       checkInGraceMinutes: number;
+      /** @description Max active future online reservations per phone. 0 = no cap */
+      maxActiveReservationsPerPhone: number;
       holdMinutes: number;
       cancellationWindowHours: number;
       lateCancelDeposit: components['schemas']['DepositPolicy'];
@@ -1916,6 +1972,8 @@ export interface components {
       depositFromMinutes?: number;
       /** @description Minutes after start an online or recurring booking waits for check-in before it becomes no_show */
       checkInGraceMinutes?: number;
+      /** @description Max active future online reservations per customer phone. 0 = no cap */
+      maxActiveReservationsPerPhone?: number;
       /** @description Minutes an unpaid booking holds the slot */
       holdMinutes?: number;
       /** @description Players can cancel up to N hours before start */
@@ -2216,6 +2274,36 @@ export interface components {
       lateCancels: number;
       /** Format: date-time */
       lastNoShowAt?: string | null;
+    };
+    PhoneFlagResponseDto: {
+      /** @example +573001234567 */
+      phone: string;
+      noShows: number;
+      /** @description Cancelled after the window of the policy they booked under */
+      lateCancels: number;
+      /** Format: date-time */
+      lastNoShowAt?: string | null;
+      /** @description Phone is on the venue's blocked list */
+      blocked: boolean;
+    };
+    BlockedPhoneResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      venueId: string;
+      /** @example +573001234567 */
+      phone: string;
+      reason?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    BlockPhoneDto: {
+      /**
+       * @description Customer phone in E.164
+       * @example +573001234567
+       */
+      phone: string;
+      reason?: string;
     };
     ConfigurePitchPolicyDto: {
       /** @description Deposit % for this pitch. Null inherits the venue */
@@ -3735,6 +3823,217 @@ export interface operations {
         };
       };
       /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_listPhoneFlags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PhoneFlagResponseDto'][];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires OWNER role and venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_listBlockedPhones: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedPhoneResponseDto'][];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires OWNER role and venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_blockPhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BlockPhoneDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedPhoneResponseDto'];
+        };
+      };
+      /** @description Invalid phone */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires OWNER role and venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_unblockPhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+        /** @description Blocked phone id */
+        blockedId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedPhoneResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires OWNER role and venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue or blocked phone not found */
       404: {
         headers: {
           [name: string]: unknown;

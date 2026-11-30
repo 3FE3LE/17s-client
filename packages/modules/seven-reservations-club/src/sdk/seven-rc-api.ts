@@ -41,6 +41,9 @@ export type ConfigurePitchPolicyInput = ApiInput<ApiSchema<'ConfigurePitchPolicy
 export type RecordReservationPaymentInput = ApiInput<ApiSchema<'RecordReservationPaymentDto'>>;
 export type MarkNoShowInput = ApiInput<ApiSchema<'MarkNoShowDto'>>;
 export type CustomerHistory = ApiSchema<'CustomerHistoryResponseDto'>;
+export type BlockedPhone = ApiSchema<'BlockedPhoneResponseDto'>;
+export type PhoneFlag = ApiSchema<'PhoneFlagResponseDto'>;
+export type BlockPhoneInput = ApiInput<ApiSchema<'BlockPhoneDto'>>;
 export type CancelReservationByOwnerInput = ApiInput<ApiSchema<'CancelReservationByOwnerDto'>>;
 export type CreateOwnerReservationInput = ApiInput<ApiSchema<'CreateOwnerReservationDto'>>;
 export type CreateRecurringReservationInput = ApiInput<ApiSchema<'CreateRecurringReservationDto'>>;
@@ -103,6 +106,11 @@ export interface SevenRcOwnerApi {
   checkInReservation: (reservationId: string) => Promise<ReservationBase>;
   /** No-shows and late cancels of a customer (by E.164 phone) at one venue. */
   getCustomerHistory: (venueId: string, phone: string) => Promise<CustomerHistory>;
+  /** Phones with no-shows or late cancels at the venue, worst first. Informative only. */
+  listPhoneFlags: (venueId: string) => Promise<PhoneFlag[]>;
+  listBlockedPhones: (venueId: string) => Promise<BlockedPhone[]>;
+  blockPhone: (venueId: string, input: BlockPhoneInput) => Promise<BlockedPhone>;
+  unblockPhone: (venueId: string, blockedId: string) => Promise<BlockedPhone>;
   completeReservation: (reservationId: string) => Promise<ReservationBase>;
   /**
    * Venue-side cancel; no cancellation window applies. With paid money the
@@ -477,6 +485,29 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
       return request<CustomerHistory>(
         `${apiPath('/7rc/venues/{venueId}/customer-history', { venueId })}?phone=${encodeURIComponent(phone)}`,
         { method: 'GET' },
+      );
+    },
+    listPhoneFlags(venueId) {
+      return request<PhoneFlag[]>(apiPath('/7rc/venues/{venueId}/phone-flags', { venueId }), {
+        method: 'GET',
+      });
+    },
+    listBlockedPhones(venueId) {
+      return request<BlockedPhone[]>(apiPath('/7rc/venues/{venueId}/blocked-phones', { venueId }), {
+        method: 'GET',
+      });
+    },
+    blockPhone(venueId, input) {
+      return request<BlockedPhone>(apiPath('/7rc/venues/{venueId}/blocked-phones', { venueId }), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+    },
+    unblockPhone(venueId, blockedId) {
+      return request<BlockedPhone>(
+        apiPath('/7rc/venues/{venueId}/blocked-phones/{blockedId}', { venueId, blockedId }),
+        { method: 'DELETE' },
       );
     },
     completeReservation(reservationId) {

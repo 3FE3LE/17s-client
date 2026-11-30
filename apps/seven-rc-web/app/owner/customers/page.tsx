@@ -9,6 +9,7 @@ import { AppBadge, AppFrame, AppButton, AppInput } from '@17suit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { PhoneAbusePanel } from '@/components/phone-abuse-panel';
 import { InlineError, ListSkeleton, SectionHeader, SelectField } from '@/components/seven-rc-ui';
 import {
   buildCustomerBook,
@@ -253,6 +254,8 @@ function CustomersWorkspace() {
           )}
         </section>
       )}
+
+      {venue ? <PhoneAbusePanel key={venue.id} venue={venue} /> : null}
     </AppFrame>
   );
 }
