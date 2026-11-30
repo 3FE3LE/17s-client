@@ -21,7 +21,7 @@
 ## Do not modify without confirmation
 
 - `apps/admin/proxy.ts` — Clerk auth (merged, user-approved); coordinate with auth-owner before changing public routes.
-- `apps/admin/vercel.mjs` — Vercel project wiring.
+- `apps/admin/vercel.json` — Vercel project wiring (ignoreCommand).
 - `apps/admin/pnpm-lock.yaml` — only via `pnpm install` in this app dir.
 - `17s-client/packages/core/src/api-schema.ts` — generated; regenerate, don't hand-edit.
 

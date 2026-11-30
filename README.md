@@ -233,10 +233,8 @@ Finance cockpit product docs live in [docs/fifteen-all-check.md](./docs/fifteen-
 
 ## Deployment Control
 
-- Product preview branches are documented in [docs/deployment-branches.md](./docs/deployment-branches.md).
-- Create them locally with `pnpm preview:branches:create`.
-- For Vercel monorepo projects, configure the Ignored Build Step with `tooling/scripts/vercel-ignored-build.mjs` so each app only builds on its own preview branch or `main`, and only when relevant files changed.
-- Deployed web apps also expose this from code through per-app `vercel.mjs` wrappers that import shared logic from `tooling/vercel/shared.mjs`.
+- Branch flow and Vercel deploy rules: [docs/releasing.md](./docs/releasing.md).
+- Each deployed web app sets `ignoreCommand` in `apps/<app>/vercel.json`, which runs `tooling/scripts/vercel-ignore.sh @17suit/<app>` (only `development`, `production` and `deploy/*` build, and only when the app or its dependencies changed).
 
 ## Notes for Productionization
 
