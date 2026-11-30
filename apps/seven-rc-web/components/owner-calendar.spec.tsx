@@ -97,4 +97,80 @@ describe('OwnerCalendar', () => {
       screen.getByRole('button', { name: /Luis, Pendiente/ }).getAttribute('aria-pressed'),
     ).toBe('false');
   });
+
+  describe('empty gaps', () => {
+    const hours = [{ dayOfWeek: 5, openTime: '08:00', closeTime: '23:00' }];
+
+    function renderPickable(onSelectEmptySlot = vi.fn()) {
+      render(
+        <OwnerCalendar
+          columns={columns}
+          events={[]}
+          openingHours={hours}
+          timeZone={TZ}
+          label="Calendario de prueba"
+          selectedEventId={null}
+          onSelectEvent={vi.fn()}
+          onSelectEmptySlot={onSelectEmptySlot}
+        />,
+      );
+      const column = screen.getByTestId('calendar-column-p1');
+      // jsdom has no layout: the column starts at y=0 and the window opens at 08:00.
+      column.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+      return { column, onSelectEmptySlot };
+    }
+
+    it('reports the pitch, date and step-snapped minute of the clicked gap', async () => {
+      const { column, onSelectEmptySlot } = renderPickable();
+      // 08:00 window start + 100 minutes of offset = 09:40, snapped down to 09:30.
+      await userEvent.pointer({
+        keys: '[MouseLeft]',
+        target: column,
+        coords: { clientY: 100 * 0.9 },
+      });
+      expect(onSelectEmptySlot).toHaveBeenCalledWith({
+        pitchId: 'p1',
+        dateKey: '2026-10-09',
+        minute: 9 * 60 + 30,
+      });
+    });
+
+    it('ignores clicks on a day without opening hours', async () => {
+      const onSelectEmptySlot = vi.fn();
+      render(
+        <OwnerCalendar
+          columns={columns}
+          events={[]}
+          openingHours={[{ dayOfWeek: 1, openTime: '08:00', closeTime: '23:00' }]}
+          timeZone={TZ}
+          label="Calendario de prueba"
+          selectedEventId={null}
+          onSelectEvent={vi.fn()}
+          onSelectEmptySlot={onSelectEmptySlot}
+        />,
+      );
+      const column = screen.getByTestId('calendar-column-p1');
+      column.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+      await userEvent.pointer({ keys: '[MouseLeft]', target: column, coords: { clientY: 90 } });
+      expect(onSelectEmptySlot).not.toHaveBeenCalled();
+    });
+
+    it('does not treat a click on an event as an empty gap', async () => {
+      const onSelectEmptySlot = vi.fn();
+      render(
+        <OwnerCalendar
+          columns={columns}
+          events={events}
+          openingHours={hours}
+          timeZone={TZ}
+          label="Calendario de prueba"
+          selectedEventId={null}
+          onSelectEvent={vi.fn()}
+          onSelectEmptySlot={onSelectEmptySlot}
+        />,
+      );
+      await userEvent.click(screen.getByRole('button', { name: /Ana, Confirmada/ }));
+      expect(onSelectEmptySlot).not.toHaveBeenCalled();
+    });
+  });
 });

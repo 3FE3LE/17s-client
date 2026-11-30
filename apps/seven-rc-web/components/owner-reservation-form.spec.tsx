@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,13 +36,14 @@ import type { OwnerVenue, PitchWithPricing } from '@/lib/owner-queries';
 const venue = { id: 'v1', currency: 'COP', countryCode: 'CO' } as unknown as OwnerVenue;
 const pitch = { id: 'p1', name: 'Cancha 1', sportType: 'football' } as unknown as PitchWithPricing;
 
-function renderForm() {
+function renderForm(props: Partial<ComponentProps<typeof OwnerReservationSection>> = {}) {
   render(
     <OwnerReservationSection
       venue={venue}
       pitches={[pitch]}
       timeZone="America/Bogota"
       todayKey="2026-10-05"
+      {...props}
     />,
   );
 }
@@ -132,5 +134,34 @@ describe('OwnerReservationSection weekly repeat', () => {
     expect(await screen.findByText('Elige un horario disponible.')).toBeTruthy();
     expect(screen.getByText(/debe incluir el código de país/)).toBeTruthy();
     expect(createOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('OwnerReservationSection prefill', () => {
+  it('preselects the slot that starts at the prefilled minute', async () => {
+    createOne.mockResolvedValue({
+      id: 'r1',
+      startAt: '2026-10-10T01:00:00.000Z',
+      endAt: '2026-10-10T02:00:00.000Z',
+    });
+    const onCreated = vi.fn();
+    renderForm({ prefill: { pitchId: 'p1', date: '2026-10-09', minute: 20 * 60 }, onCreated });
+
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^8:00/ }).checked).toBe(true);
+    await userEvent.type(screen.getByLabelText('Nombre del cliente'), 'Los Pibes');
+    await userEvent.click(screen.getByRole('button', { name: 'Crear reserva' }));
+
+    expect(createOne).toHaveBeenCalledWith({
+      pitchId: 'p1',
+      startAt: '2026-10-10T01:00:00.000Z',
+      customerName: 'Los Pibes',
+    });
+    expect(onCreated).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects nothing when no available slot starts at the prefilled minute', () => {
+    renderForm({ prefill: { minute: 9 * 60 } });
+
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^8:00/ }).checked).toBe(false);
   });
 });

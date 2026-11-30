@@ -4,7 +4,10 @@ import {
   computeDayWindow,
   eventsForDay,
   hourTicks,
+  minuteAtOffset,
+  parseTimeToMinutes,
   placeInWindow,
+  weekdayOfKey,
   type CalendarEvent,
   type CalendarOpeningHours,
   type CalendarTone,
@@ -36,6 +39,15 @@ export interface CalendarColumn {
   pitchId: string;
   heading: string;
   subheading?: string;
+  /** Start granularity of the pitch in minutes; empty-gap picks snap to it. Defaults to 30. */
+  stepMinutes?: number;
+}
+
+/** A gap picked on the grid: venue-local date and minute of day on one pitch. */
+export interface EmptySlotPick {
+  pitchId: string;
+  dateKey: string;
+  minute: number;
 }
 
 export interface OwnerCalendarProps {
@@ -46,6 +58,25 @@ export interface OwnerCalendarProps {
   label: string;
   selectedEventId: string | null;
   onSelectEvent: (event: CalendarEvent) => void;
+  /** When set, clicking an empty gap inside opening hours reports it. */
+  onSelectEmptySlot?: (pick: EmptySlotPick) => void;
+}
+
+const DEFAULT_STEP_MINUTES = 30;
+
+function insideOpeningHours(
+  dateKey: string,
+  minute: number,
+  openingHours: readonly CalendarOpeningHours[],
+): boolean {
+  const weekday = weekdayOfKey(dateKey);
+  return openingHours.some((hours) => {
+    if (hours.dayOfWeek !== weekday) return false;
+    const open = parseTimeToMinutes(hours.openTime);
+    let close = parseTimeToMinutes(hours.closeTime);
+    if (close <= open) close = 24 * 60;
+    return minute >= open && minute < close;
+  });
 }
 
 /** One shared window for every column so hours line up across the whole grid. */
@@ -72,6 +103,7 @@ export function OwnerCalendar({
   label,
   selectedEventId,
   onSelectEvent,
+  onSelectEmptySlot,
 }: OwnerCalendarProps) {
   const { i18n } = useTranslation('owner');
   const locale = i18n.language;
@@ -126,14 +158,38 @@ export function OwnerCalendar({
         {columns.map((column, index) => (
           <div
             key={column.key}
-            className="relative border-l border-border-subtle"
+            className={cx(
+              'relative border-l border-border-subtle',
+              onSelectEmptySlot && 'cursor-pointer',
+            )}
             style={{ height: heightPx }}
+            data-testid={`calendar-column-${column.key}`}
+            onClick={
+              onSelectEmptySlot
+                ? (event) => {
+                    // Events are buttons: only a click on the bare grid is an empty-gap pick.
+                    if (event.target !== event.currentTarget) return;
+                    const top = event.currentTarget.getBoundingClientRect().top;
+                    const minute = minuteAtOffset(
+                      window,
+                      (event.clientY - top) / PX_PER_MINUTE,
+                      column.stepMinutes ?? DEFAULT_STEP_MINUTES,
+                    );
+                    if (
+                      minute === null ||
+                      !insideOpeningHours(column.dateKey, minute, openingHours)
+                    )
+                      return;
+                    onSelectEmptySlot({ pitchId: column.pitchId, dateKey: column.dateKey, minute });
+                  }
+                : undefined
+            }
           >
             {ticks.map((tick) => (
               <div
                 key={tick.hour}
                 aria-hidden="true"
-                className="absolute inset-x-0 border-t border-border-subtle"
+                className="pointer-events-none absolute inset-x-0 border-t border-border-subtle"
                 style={{ top: tick.offsetMinutes * PX_PER_MINUTE }}
               />
             ))}

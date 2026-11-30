@@ -491,6 +491,11 @@ export const owner: CatalogShape<typeof en> = {
       noName: 'Sin nombre',
       summary: '{{label}}, {{status}}, {{time}}',
     },
+    book: {
+      open: 'Nueva reserva',
+      close: 'Cerrar formulario',
+      hint: 'Selecciona un hueco vacío de la grilla para reservarlo, o usa Nueva reserva.',
+    },
     detail: {
       title: 'Detalle',
       close: 'Cerrar detalle',
