@@ -333,7 +333,11 @@ export const venue = {
   slotDuration: {
     title: 'Slot duration',
     label: 'Minutes per slot',
-    hint: 'Each booking lasts this long. Existing bookings keep their time.',
+    hint: 'Shortest booking. Existing bookings keep their time.',
+    stepLabel: 'Start step (minutes)',
+    stepHint: 'Bookings start and end on this step; the price is pro-rated per minute.',
+    stepRange: 'The start step must be between 15 and 240 minutes.',
+    stepDivides: 'The start step must divide the slot duration.',
     unchanged: 'The duration was already that. No changes were made.',
     saved: '{{pitch}} slots now last {{duration}}.',
     save: 'Save duration',

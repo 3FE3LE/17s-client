@@ -13,13 +13,23 @@ import { describeError } from '@/lib/seven-rc-errors';
 import { formatDuration } from '@/lib/seven-rc-format';
 import { useTranslation } from '@17suit/i18n/react';
 
-const durationSchema = z.object({
-  duration: intInRange(30, 240, 'common.durationRange'),
-});
+const durationSchema = z
+  .object({
+    duration: intInRange(30, 240, 'common.durationRange'),
+    step: intInRange(15, 240, 'slotDuration.stepRange'),
+  })
+  .refine(
+    ({ duration, step }) => {
+      const d = Number(duration);
+      const s = Number(step);
+      return !(Number.isInteger(d) && Number.isInteger(s)) || (s <= d && d % s === 0);
+    },
+    { path: ['step'], message: 'slotDuration.stepDivides' },
+  );
 type DurationValues = z.infer<typeof durationSchema>;
 
 /** Server DTO property to form field. */
-const SERVER_FIELD_MAP = { slotDurationMinutes: 'duration' } as const;
+const SERVER_FIELD_MAP = { slotDurationMinutes: 'duration', startStepMinutes: 'step' } as const;
 
 export function SlotDurationForm({ venueId, pitch }: { venueId: string; pitch: PitchWithPricing }) {
   const { t } = useTranslation('venue');
@@ -33,14 +43,18 @@ export function SlotDurationForm({ venueId, pitch }: { venueId: string; pitch: P
     setError: setFieldError,
   } = useForm<DurationValues>({
     resolver: zodResolver(durationSchema),
-    defaultValues: { duration: String(pitch.slotDurationMinutes) },
+    defaultValues: {
+      duration: String(pitch.slotDurationMinutes),
+      step: String(pitch.startStepMinutes),
+    },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
     setNotice(null);
     const parsed = Number(values.duration);
-    if (parsed === pitch.slotDurationMinutes) {
+    const parsedStep = Number(values.step);
+    if (parsed === pitch.slotDurationMinutes && parsedStep === pitch.startStepMinutes) {
       setNotice(t('slotDuration.unchanged'));
       return;
     }
@@ -48,6 +62,7 @@ export function SlotDurationForm({ venueId, pitch }: { venueId: string; pitch: P
       await mutation.mutateAsync({
         openingHours: weekPayload(pitch.openingHours),
         slotDurationMinutes: parsed,
+        startStepMinutes: parsedStep,
       });
       setNotice(t('slotDuration.saved', { pitch: pitch.name, duration: formatDuration(parsed) }));
     } catch (caught) {
@@ -91,6 +106,31 @@ export function SlotDurationForm({ venueId, pitch }: { venueId: string; pitch: P
               onChangeText={field.onChange}
               onBlur={field.onBlur}
               hint={t('slotDuration.hint')}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="step"
+          render={({ field, fieldState }) => (
+            <HintedInput
+              type="number"
+              name="startStepMinutes"
+              label={t('slotDuration.stepLabel')}
+              inputMode="numeric"
+              min={15}
+              max={240}
+              step={15}
+              required
+              errorMessage={
+                fieldState.error?.message
+                  ? t(fieldState.error.message, { defaultValue: fieldState.error.message })
+                  : null
+              }
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              hint={t('slotDuration.stepHint')}
             />
           )}
         />
