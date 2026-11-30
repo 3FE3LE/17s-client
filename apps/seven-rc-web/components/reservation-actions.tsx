@@ -4,7 +4,12 @@ import { useTranslation } from '@17suit/i18n/react';
 import { useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { cx } from '@17suit/ui';
-import { asDepositPolicy, depositOutcomeLabel, depositPolicyLabel } from '@/lib/deposit-policy';
+import {
+  asDepositPolicy,
+  defaultLateCancelDecision,
+  depositOutcomeLabel,
+  depositPolicyLabel,
+} from '@/lib/deposit-policy';
 import { CustomerHistoryNote } from '@/components/customer-history-note';
 import { PaymentForm } from '@/components/payment-form';
 import { ConfirmDialog, HintedInput, SelectField } from '@/components/seven-rc-ui';
@@ -136,8 +141,9 @@ export function useReservationActions({
     flushSync(() => {
       setAction({ kind, reservation, area });
       setActionError(null);
-      setRefundDecision('');
-      setRefundNote('');
+      const lateDecision = kind === 'cancel' ? defaultLateCancelDecision(reservation, now) : '';
+      setRefundDecision(lateDecision);
+      setRefundNote(lateDecision === 'none_due' ? t('page.cancel.lateRetainedNote') : '');
       setNoShowOutcome(defaultNoShowOutcome(kind, reservation));
     });
     actionDialogRef.current?.showModal();

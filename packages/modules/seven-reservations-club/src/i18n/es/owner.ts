@@ -247,6 +247,7 @@ export const owner: CatalogShape<typeof en> = {
       refundMethod: 'Medio de la devolución',
       reason: 'Motivo',
       reasonHint: 'Queda anotado en la reserva.',
+      lateRetainedNote: 'Cancelación tardía: se retiene el depósito según la política reservada.',
     },
     confirm: {
       depositPending:
