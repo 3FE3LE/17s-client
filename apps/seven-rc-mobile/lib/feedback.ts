@@ -1,24 +1,7 @@
-import { AccessibilityInfo, Alert, Platform, ToastAndroid } from 'react-native';
+import { appToast } from '@17suit/ui';
 
-/**
- * Action feedback. `useAppToast` from `@17suit/ui` is a no-op on native, so
- * failures used to be invisible. Errors that block get an Alert; successes are
- * visible on screen already, so they get a short toast (Android) or a screen
- * reader announcement (iOS).
- */
+/** Action feedback for mobile screens. Shared native implementation lives in `@17suit/ui`. */
 export const feedback = {
-  success(title: string, message?: string) {
-    if (Platform.OS === 'android') {
-      ToastAndroid.show(message ? `${title}. ${message}` : title, ToastAndroid.SHORT);
-      return;
-    }
-    AccessibilityInfo.announceForAccessibility(message ? `${title}. ${message}` : title);
-  },
-  error(title: string, message: string) {
-    if (Platform.OS === 'web') {
-      (globalThis as { alert?: (text: string) => void }).alert?.(`${title}\n\n${message}`);
-      return;
-    }
-    Alert.alert(title, message);
-  },
+  success: (title: string, message?: string) => appToast.success(title, message),
+  error: (title: string, message: string) => appToast.error(title, message),
 };
