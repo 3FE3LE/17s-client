@@ -72,6 +72,8 @@ export interface SevenRcOwnerApi {
     dateTo: string,
     cacheBuster?: string,
   ) => Promise<VenueReservation[]>;
+  /** Active blocks of every pitch of the venue overlapping a venue-local date range, one request. */
+  listVenueBlocks: (venueId: string, dateFrom: string, dateTo: string) => Promise<PitchBlock[]>;
   /** Revenue, occupancy and peak hours per pitch for a venue-local date range (max 366 days). */
   getVenueReport: (venueId: string, dateFrom: string, dateTo: string) => Promise<VenueReport>;
   confirmReservation: (reservationId: string) => Promise<ReservationBase>;
@@ -377,6 +379,13 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
           method: 'GET',
           cache: 'no-store',
         },
+      );
+    },
+    listVenueBlocks(venueId, dateFrom, dateTo) {
+      const query = new URLSearchParams({ dateFrom, dateTo });
+      return request<PitchBlock[]>(
+        `${apiPath('/7rc/venues/{venueId}/blocks', { venueId })}?${query}`,
+        { method: 'GET', cache: 'no-store' },
       );
     },
     getVenueReport(venueId, dateFrom, dateTo) {

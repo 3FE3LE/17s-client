@@ -44,6 +44,7 @@ import {
   useSevenRcPitchBlocksQuery,
   useSevenRcCreateVenuePitchMutation,
   useSevenRcOwnerVenuePitchesQuery,
+  useSevenRcOwnerVenueBlocksQuery,
   useSevenRcOwnerVenueReportQuery,
   useSevenRcOwnerVenueReservationsQuery,
   useSevenRcIntegrationsQuery,
@@ -99,6 +100,16 @@ export function useOwnerVenueReservationsQuery(
 ) {
   const api = useOwnerApi();
   return useSevenRcOwnerVenueReservationsQuery(api, venueId, dateFrom, dateTo, options);
+}
+
+export function useOwnerVenueBlocksQuery(
+  venueId: string | null,
+  dateFrom: string,
+  dateTo: string,
+  options?: SevenRcRefreshOptions<PitchBlock[]>,
+) {
+  const api = useOwnerApi();
+  return useSevenRcOwnerVenueBlocksQuery(api, venueId, dateFrom, dateTo, options);
 }
 
 export function useOwnerVenueReportQuery(venueId: string | null, dateFrom: string, dateTo: string) {

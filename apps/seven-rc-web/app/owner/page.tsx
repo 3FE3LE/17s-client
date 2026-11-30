@@ -574,6 +574,10 @@ function OwnerWorkspace() {
 
       {selectedVenue ? (
         <p className="m-0">
+          <Link href="/owner/calendar" className="text-text underline">
+            {t('page.calendarLink')}
+          </Link>
+          {' · '}
           <Link href="/owner/reports" className="text-text underline">
             {t('page.reportsLink')}
           </Link>
