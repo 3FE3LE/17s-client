@@ -3,6 +3,7 @@
 import { applyServerFieldErrors } from '@17suit/core';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from '@17suit/i18n/react';
+import { minuteOfDayInZone } from '@17suit/module-seven-reservations-club/client';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -107,12 +108,24 @@ type ReservationValues = z.infer<ReturnType<typeof buildReservationSchema>>;
 const HEADING_ID = 'nueva-reserva-title';
 const SLOT_UNAVAILABLE_STATUSES = new Set(['RESERVED', 'BLOCKED', 'PAST']);
 
+/** Starting point for the form, e.g. an empty gap picked on the calendar. */
+export interface OwnerReservationPrefill {
+  pitchId?: string;
+  /** Venue-local `YYYY-MM-DD`. */
+  date?: string;
+  /** Venue-local minute of day; selects the slot starting then, if it is still available. */
+  minute?: number;
+}
+
 export interface OwnerReservationSectionProps {
   venue: OwnerVenue;
   pitches: PitchWithPricing[];
   timeZone: string;
   /** Venue-local `YYYY-MM-DD` of today. */
   todayKey: string;
+  prefill?: OwnerReservationPrefill;
+  /** Called after a reservation or series was created. */
+  onCreated?: () => void;
 }
 
 /**
@@ -126,9 +139,11 @@ export function OwnerReservationSection({
   pitches,
   timeZone,
   todayKey,
+  prefill,
+  onCreated,
 }: OwnerReservationSectionProps) {
   const { t } = useTranslation('owner');
-  const [explicitPitchId, setExplicitPitchId] = useState<string | null>(null);
+  const [explicitPitchId, setExplicitPitchId] = useState<string | null>(prefill?.pitchId ?? null);
   const pitch = pitches.find((item) => item.id === explicitPitchId) ?? pitches[0] ?? null;
 
   return (
@@ -166,6 +181,8 @@ export function OwnerReservationSection({
             pitch={pitch}
             timeZone={timeZone}
             todayKey={todayKey}
+            prefill={prefill}
+            onCreated={onCreated}
           />
         </>
       )}
@@ -178,15 +195,21 @@ function OwnerReservationForm({
   pitch,
   timeZone,
   todayKey,
+  prefill,
+  onCreated,
 }: {
   venue: OwnerVenue;
   pitch: PitchWithPricing;
   timeZone: string;
   todayKey: string;
+  prefill: OwnerReservationPrefill | undefined;
+  onCreated: (() => void) | undefined;
 }) {
   const { t, i18n } = useTranslation('owner');
   const locale = i18n.language;
-  const [date, setDate] = useState(todayKey);
+  const [date, setDate] = useState(prefill?.date ?? todayKey);
+  // Applies until the owner picks a slot or another date, so it never overrides a choice.
+  const [prefillMinute, setPrefillMinute] = useState<number | null>(prefill?.minute ?? null);
   const [explicitSlot, setExplicitSlot] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -196,8 +219,17 @@ function OwnerReservationForm({
   const slots = availabilityQuery.data?.slots ?? [];
   const currency = availabilityQuery.data?.currency ?? venue.currency;
   // A slot taken meanwhile stops being selectable: the choice is derived, never stale.
+  const prefillStartAt =
+    prefillMinute === null
+      ? null
+      : (slots.find(
+          (slot) =>
+            slot.status === 'AVAILABLE' &&
+            minuteOfDayInZone(slot.startAt, timeZone) === prefillMinute,
+        )?.startAt ?? null);
+  const chosenStartAt = explicitSlot ?? prefillStartAt;
   const selectedSlot =
-    slots.find((slot) => slot.startAt === explicitSlot && slot.status === 'AVAILABLE') ?? null;
+    slots.find((slot) => slot.startAt === chosenStartAt && slot.status === 'AVAILABLE') ?? null;
 
   const createMutation = useCreateOwnerReservationMutation(venue.id);
   const paymentMutation = useRecordReservationPaymentMutation(venue.id);
@@ -285,7 +317,9 @@ function OwnerReservationForm({
           }),
         );
         setExplicitSlot(null);
+        setPrefillMinute(null);
         reset({ ...getValues(), customerName: '', customerPhone: '', notes: '', repeat: false });
+        onCreated?.();
       } catch (caught) {
         void availabilityQuery.refetch();
         if (!applyServerFieldErrors(caught, setFieldError, SERIES_FIELD_MAP)) {
@@ -342,7 +376,9 @@ function OwnerReservationForm({
       }`,
     );
     setExplicitSlot(null);
+    setPrefillMinute(null);
     reset({ ...getValues(), customerName: '', customerPhone: '', notes: '', deposit: '' });
+    onCreated?.();
   });
 
   return (
@@ -367,6 +403,7 @@ function OwnerReservationForm({
           onChangeText={(value) => {
             setDate(value);
             setExplicitSlot(null);
+            setPrefillMinute(null);
           }}
         />
       </div>
@@ -421,7 +458,10 @@ function OwnerReservationForm({
                     value={slot.startAt}
                     checked={selectedSlot?.startAt === slot.startAt}
                     disabled={!available}
-                    onChange={() => setExplicitSlot(slot.startAt)}
+                    onChange={() => {
+                      setExplicitSlot(slot.startAt);
+                      setPrefillMinute(null);
+                    }}
                     aria-label={
                       available
                         ? `${start}, ${formatMoneyMinor(slot.priceMinor, currency, locale)}`
