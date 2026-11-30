@@ -136,13 +136,15 @@ export interface OwnerReservationSectionProps {
  */
 export function OwnerReservationSection({
   venue,
-  pitches,
+  pitches: allPitches,
   timeZone,
   todayKey,
   prefill,
   onCreated,
 }: OwnerReservationSectionProps) {
   const { t } = useTranslation('owner');
+  // Inactive pitches take no new bookings, walk-ins included.
+  const pitches = allPitches.filter((item) => item.isActive !== false);
   const [explicitPitchId, setExplicitPitchId] = useState<string | null>(prefill?.pitchId ?? null);
   const pitch = pitches.find((item) => item.id === explicitPitchId) ?? pitches[0] ?? null;
 

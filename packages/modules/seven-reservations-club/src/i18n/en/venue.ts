@@ -348,6 +348,17 @@ export const venue = {
     save: 'Save duration',
     failed: 'Could not save the slot duration.',
   },
+  pitchActive: {
+    title: 'Availability',
+    active: 'This pitch takes bookings.',
+    inactive: 'This pitch is inactive: hidden from the public page and closed to new bookings.',
+    hint: 'Existing and future bookings are kept. Reactivate it any time.',
+    deactivate: 'Deactivate pitch',
+    reactivate: 'Reactivate pitch',
+    saving: 'Saving...',
+    failed: 'Could not change the pitch availability.',
+    badge: 'inactive',
+  },
   integration: {
     title: 'Pending integration',
     simulated: 'simulated',

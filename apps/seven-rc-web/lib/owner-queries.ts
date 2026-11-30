@@ -32,6 +32,7 @@ import {
   useSevenRcConfigurePitchPricingMutation,
   useSevenRcConfirmVenueReservationMutation,
   useSevenRcConfigurePitchSlotsMutation,
+  useSevenRcSetPitchActiveMutation,
   useSevenRcCustomerHistoryQuery,
   useSevenRcCheckInMutation,
   useSevenRcMarkNoShowMutation,
@@ -90,6 +91,11 @@ export function useCreateVenuePitchMutation(venueId: string) {
 export function useConfigurePitchSlotsMutation(pitchId: string, venueId?: string | null) {
   const api = useOwnerApi();
   return useSevenRcConfigurePitchSlotsMutation(api, pitchId, venueId);
+}
+
+export function useSetPitchActiveMutation(pitchId: string, venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcSetPitchActiveMutation(api, pitchId, venueId);
 }
 
 export function useOwnerVenueReservationsQuery(

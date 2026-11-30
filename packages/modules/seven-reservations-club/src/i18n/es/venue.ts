@@ -352,6 +352,17 @@ export const venue: CatalogShape<typeof en> = {
     save: 'Guardar duración',
     failed: 'No se pudo guardar la duración del turno.',
   },
+  pitchActive: {
+    title: 'Disponibilidad',
+    active: 'Esta cancha recibe reservas.',
+    inactive: 'Esta cancha está inactiva: oculta de la página pública y cerrada a reservas nuevas.',
+    hint: 'Las reservas existentes y futuras se mantienen. Puedes reactivarla cuando quieras.',
+    deactivate: 'Desactivar cancha',
+    reactivate: 'Reactivar cancha',
+    saving: 'Guardando...',
+    failed: 'No se pudo cambiar la disponibilidad de la cancha.',
+    badge: 'inactiva',
+  },
   integration: {
     title: 'Pendiente de integración',
     simulated: 'simulado',
