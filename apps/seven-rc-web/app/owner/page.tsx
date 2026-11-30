@@ -65,6 +65,7 @@ import {
   useCompleteReservationMutation,
   useConfirmVenueReservationMutation,
   useIntegrationsQuery,
+  useCheckInMutation,
   useMarkNoShowMutation,
   useCancelReservationSeriesMutation,
   useOwnerCancelReservationMutation,
@@ -90,12 +91,20 @@ const TODAY_HEADING_ID = 'hoy-title';
 const INACTIVE_STATUSES = new Set(['cancelled', 'rejected', 'expired']);
 
 type SettledOutcome = 'confirmed' | 'rejected';
-type OwnerActionKind = 'confirm' | 'reject' | 'complete' | 'no_show' | 'cancel' | 'cancel_series';
+type OwnerActionKind =
+  | 'confirm'
+  | 'reject'
+  | 'check_in'
+  | 'complete'
+  | 'no_show'
+  | 'cancel'
+  | 'cancel_series';
 type NoticeArea = 'pending' | 'agenda';
 
 const ACTION_TONE: Record<OwnerActionKind, 'primary' | 'destructive'> = {
   confirm: 'primary',
   reject: 'destructive',
+  check_in: 'primary',
   complete: 'primary',
   no_show: 'destructive',
   cancel: 'destructive',
@@ -201,6 +210,7 @@ function OwnerWorkspace() {
   const mutations = {
     confirm: useConfirmVenueReservationMutation(venueId),
     reject: useRejectVenueReservationMutation(venueId),
+    check_in: useCheckInMutation(venueId),
     complete: useCompleteReservationMutation(venueId),
     no_show: useMarkNoShowMutation(venueId),
     cancel: useOwnerCancelReservationMutation(venueId),
@@ -1275,12 +1285,20 @@ function RowActions({
 }) {
   const { t } = useTranslation('owner');
   const started = new Date(reservation.startAt).getTime() <= now;
+  const ended = new Date(reservation.endAt).getTime() <= now;
   const status = reservation.status;
   const items: Array<{ key: string; label: string; run: () => void; destructive?: boolean }> = [];
   if (PAYABLE_STATUSES.has(status)) {
     items.push({ key: 'pay', label: t('page.rowActions.pay'), run: onPayment });
   } else if (reservation.paidMinor > 0) {
     items.push({ key: 'refund', label: t('page.rowActions.refund'), run: onPayment });
+  }
+  if (status === 'confirmed' && !reservation.checkedInAt && !ended) {
+    items.push({
+      key: 'check_in',
+      label: t('page.rowActions.checkIn'),
+      run: () => onAction('check_in'),
+    });
   }
   if (status === 'confirmed' && started) {
     items.push({

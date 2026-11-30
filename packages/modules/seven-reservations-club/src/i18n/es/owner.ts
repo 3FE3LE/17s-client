@@ -178,6 +178,15 @@ export const owner: CatalogShape<typeof en> = {
         done: 'Rechazaste la solicitud de {{name}}.',
         fallback: 'No se pudo rechazar la solicitud.',
       },
+      check_in: {
+        title: '¿Registrar la llegada?',
+        confirm: 'Registrar llegada',
+        pending: 'Guardando…',
+        dismiss: 'Volver',
+        body: 'Confirma que el jugador llegó. La reserva no se marcará como no show automáticamente.',
+        done: 'Registraste la llegada de {{name}}.',
+        fallback: 'No se pudo registrar la llegada.',
+      },
       complete: {
         title: '¿Marcar como completada?',
         confirm: 'Marcar completada',
@@ -259,6 +268,7 @@ export const owner: CatalogShape<typeof en> = {
     rowActions: {
       pay: 'Registrar pago',
       refund: 'Registrar devolución',
+      checkIn: 'Registrar llegada',
       complete: 'Marcar completada',
       noShow: 'Marcar no asistió',
       cancel: 'Cancelar reserva',

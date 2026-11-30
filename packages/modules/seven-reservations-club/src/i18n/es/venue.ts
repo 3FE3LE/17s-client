@@ -59,6 +59,10 @@ export const venue: CatalogShape<typeof en> = {
     depositFromMinutes: {
       hint: 'El anticipo solo se exige en reservas de al menos esta duración. 0 significa que toda reserva en línea lo requiere.',
     },
+    checkInGraceMinutes: {
+      label: 'Minutos de gracia para el check-in',
+      hint: 'Si nadie registra la llegada pasado este tiempo desde el inicio, la reserva en línea pasa a no show sola. Las reservas que creas tú nunca se marcan solas.',
+    },
     holdMinutes: {
       hint: 'El turno queda apartado este tiempo. Si vence sin anticipo, el horario se libera.',
     },
@@ -88,6 +92,7 @@ export const venue: CatalogShape<typeof en> = {
     saveFailed: 'No se pudieron guardar los ajustes.',
     errors: {
       bookingHorizonDays: 'Usa entre 1 y 180 días.',
+      checkInGraceMinutes: 'Usa entre 0 y 120 minutos.',
       phoneFormat: 'Escribe el número con indicativo, p. ej. +57 300 123 4567.',
       phoneRequired: 'Deja un teléfono: los jugadores lo usan para pagar o avisar.',
     },

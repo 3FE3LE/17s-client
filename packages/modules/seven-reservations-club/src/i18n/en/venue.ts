@@ -56,6 +56,10 @@ export const venue = {
     depositFromMinutes: {
       hint: 'The deposit is required only for bookings at least this long. 0 means every online booking needs it.',
     },
+    checkInGraceMinutes: {
+      label: 'Minutes to wait for check-in',
+      hint: 'If nobody is checked in this long after the start, an online booking becomes a no-show automatically. Bookings you create yourself are never auto-marked.',
+    },
     holdMinutes: {
       hint: 'The slot is held for this long. If it expires without a deposit, the time is released.',
     },
@@ -85,6 +89,7 @@ export const venue = {
     saveFailed: 'Could not save the settings.',
     errors: {
       bookingHorizonDays: 'Use between 1 and 180 days.',
+      checkInGraceMinutes: 'Use between 0 and 120 minutes.',
       phoneFormat: 'Enter the number with country code, e.g. +57 300 123 4567.',
       phoneRequired: 'Leave a phone number: players use it to pay or get in touch.',
     },

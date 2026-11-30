@@ -95,6 +95,7 @@ export interface SevenRcOwnerApi {
   ) => Promise<ReservationBase>;
   /** Records the no-show. With held money and an owner-decides policy, `depositOutcome` is required. */
   markNoShow: (reservationId: string, input?: MarkNoShowInput) => Promise<ReservationBase>;
+  checkInReservation: (reservationId: string) => Promise<ReservationBase>;
   /** No-shows and late cancels of a customer (by E.164 phone) at one venue. */
   getCustomerHistory: (venueId: string, phone: string) => Promise<CustomerHistory>;
   completeReservation: (reservationId: string) => Promise<ReservationBase>;
@@ -433,6 +434,12 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(input),
         },
+      );
+    },
+    checkInReservation(reservationId) {
+      return request<ReservationBase>(
+        apiPath('/7rc/reservations/{id}/check-in', { id: reservationId }),
+        { method: 'POST' },
       );
     },
     markNoShow(reservationId, input) {

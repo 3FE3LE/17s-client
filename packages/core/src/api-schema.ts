@@ -459,6 +459,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/7rc/reservations/{id}/check-in': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check in a confirmed reservation: the customer arrived, no automatic no-show (OWNER) */
+    post: operations['SevenReservationsClubController_checkInReservation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/7rc/reservations/{id}/no-show': {
     parameters: {
       query?: never;
@@ -1757,6 +1774,8 @@ export interface components {
       paymentInstructions?: string | null;
       depositPercent: number;
       depositFromMinutes: number;
+      /** @example 10 */
+      checkInGraceMinutes: number;
       holdMinutes: number;
       cancellationWindowHours: number;
       lateCancelDeposit: components['schemas']['DepositPolicy'];
@@ -1798,6 +1817,8 @@ export interface components {
       paymentInstructions?: string | null;
       depositPercent: number;
       depositFromMinutes: number;
+      /** @example 10 */
+      checkInGraceMinutes: number;
       holdMinutes: number;
       cancellationWindowHours: number;
       lateCancelDeposit: components['schemas']['DepositPolicy'];
@@ -1859,6 +1880,8 @@ export interface components {
       depositPercent?: number;
       /** @description Deposit only when the booked duration is at least N minutes. 0 = always */
       depositFromMinutes?: number;
+      /** @description Minutes after start an online or recurring booking waits for check-in before it becomes no_show */
+      checkInGraceMinutes?: number;
       /** @description Minutes an unpaid booking holds the slot */
       holdMinutes?: number;
       /** @description Players can cancel up to N hours before start */
@@ -2274,6 +2297,11 @@ export interface components {
     ReservationResponseDto: {
       /** Format: uuid */
       id: string;
+      /**
+       * Format: date-time
+       * @description Owner check-in instant; null until the customer is checked in
+       */
+      checkedInAt: string | null;
       /** Format: uuid */
       venueId: string;
       /** Format: uuid */
@@ -2329,6 +2357,11 @@ export interface components {
     ReservationWithVenuePitchResponseDto: {
       /** Format: uuid */
       id: string;
+      /**
+       * Format: date-time
+       * @description Owner check-in instant; null until the customer is checked in
+       */
+      checkedInAt: string | null;
       /** Format: uuid */
       venueId: string;
       /** Format: uuid */
@@ -2411,6 +2444,11 @@ export interface components {
     VenueReservationResponseDto: {
       /** Format: uuid */
       id: string;
+      /**
+       * Format: date-time
+       * @description Owner check-in instant; null until the customer is checked in
+       */
+      checkedInAt: string | null;
       /** Format: uuid */
       venueId: string;
       /** Format: uuid */
@@ -4561,6 +4599,65 @@ export interface operations {
       };
       /** @description The hold expired and the slot was released (HOLD_EXPIRED) */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_checkInReservation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Reservation id */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reservation checked in (idempotent) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReservationResponseDto'];
+        };
+      };
+      /** @description Not confirmed, too early or already ended */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires OWNER role and venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Reservation not found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
