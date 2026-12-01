@@ -1,6 +1,7 @@
 import 'react-native-gesture-handler';
 import '../global.css';
 import { ExpoAuthProvider } from '@17suit/core/auth/expo';
+import { sevenRcResources } from '@17suit/module-seven-reservations-club/i18n';
 import {
   AppProviders,
   useAppTheme,
@@ -43,6 +44,7 @@ export default function Layout() {
       <ExpoAuthProvider>
         <SevenRcClientProviders>
           <AppProviders
+            resources={sevenRcResources}
             themeMode={themeMode}
             onThemeModeChange={(mode) => {
               setThemeMode(mode);
