@@ -10,6 +10,7 @@ import { isOwnerDraftComplete } from '@17suit/module-seven-reservations-club';
 import { Animated, Image, View } from 'react-native';
 import logo from '../assets/icon-17suit.png';
 import { useOwnerDraft } from '../lib/owner-draft-store';
+import { usePendingBooking } from '../lib/pending-booking-store';
 
 export default function IndexScreen() {
   const router = useRouter();
@@ -26,6 +27,9 @@ export default function IndexScreen() {
   const { draft } = useOwnerDraft();
   // Back from sign-up with a venue built in the wizard: publish it before anything else.
   const publishDraft = Boolean(isSignedIn) && isOwnerDraftComplete(draft ?? null);
+  // Back from sign-up with a slot picked on a public venue: confirm it first.
+  const { pick } = usePendingBooking();
+  const continueBooking = Boolean(isSignedIn) && !publishDraft && Boolean(pick);
 
   useRouteRoleSplash({
     router,
@@ -37,10 +41,16 @@ export default function IndexScreen() {
     roleOnboardingPath: '/role',
     signedOutPath: '/welcome',
     resolveHomePath: getSevenReservationsClubRoleHomePath,
-    ready: isNavigationReady && draft !== undefined && !publishDraft,
+    ready:
+      isNavigationReady &&
+      draft !== undefined &&
+      pick !== undefined &&
+      !publishDraft &&
+      !continueBooking,
   });
 
   if (publishDraft && isNavigationReady) return <Redirect href="/publish-draft" />;
+  if (continueBooking && isNavigationReady) return <Redirect href="/continue-booking" />;
 
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.04] });
   const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });

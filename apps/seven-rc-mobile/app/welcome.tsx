@@ -6,8 +6,8 @@ import { Screen } from '../components/screen';
 import logo from '../assets/icon-17suit.png';
 
 /**
- * Signed-out entry. Owners can start publishing without an account (deferred sign-up,
- * see /start); sign-in and sign-up stay one tap away.
+ * Signed-out entry. Players browse venues and pick a slot (/search) and owners build their
+ * venue (/start) without an account (deferred sign-up); sign-in stays one tap away.
  */
 export default function WelcomeScreen() {
   const { t } = useTranslation('mobile');
@@ -21,15 +21,15 @@ export default function WelcomeScreen() {
       showLanguageSelect
       footer={
         <>
-          <AppButton onPress={() => router.push('/start')}>{t('welcome.publish')}</AppButton>
+          <AppButton onPress={() => router.push('/search')}>{t('welcome.findCourt')}</AppButton>
+          <AppButton variant="neutral" onPress={() => router.push('/start')}>
+            {t('welcome.publish')}
+          </AppButton>
           <Text
             style={{ color: theme.colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' }}
           >
             {t('welcome.publishHint')}
           </Text>
-          <AppButton variant="neutral" onPress={() => router.push('/sign-up')}>
-            {t('welcome.signUp')}
-          </AppButton>
           <View style={{ alignItems: 'center' }}>
             <AppLinkAction onPress={() => router.push('/sign-in')}>
               {t('welcome.signIn')}
