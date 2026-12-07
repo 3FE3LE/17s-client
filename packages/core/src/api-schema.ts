@@ -631,6 +631,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/7rc/public/venues': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search published venues
+     * @description Public directory for players without an account. Published venues only, newest first, at most 30.
+     */
+    get: operations['SevenReservationsClubPublicController_searchVenues'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/7rc/public/venues/{slug}': {
     parameters: {
       query?: never;
@@ -2857,6 +2877,18 @@ export interface components {
       error: string;
       /** @description Active reservations that overlap the requested block */
       conflicts: components['schemas']['ReservationResponseDto'][];
+    };
+    PublicVenueSummaryDto: {
+      slug: string;
+      name: string;
+      address?: string | null;
+      currency: string;
+      /** @description Distinct sport types of active pitches */
+      sportTypes: string[];
+      /** @description Active pitches */
+      pitchCount: number;
+      /** @description Lowest base price per slot (minor units) among priced pitches */
+      fromPriceMinor?: number | null;
     };
     PublicPitchResponseDto: {
       /** Format: uuid */
@@ -5422,6 +5454,46 @@ export interface operations {
       };
       /** @description Pitch or block not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubPublicController_searchVenues: {
+    parameters: {
+      query?: {
+        /** @description Case-insensitive match on venue name or address */
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicVenueSummaryDto'][];
+        };
+      };
+      /** @description Search term too long */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Rate limited */
+      429: {
         headers: {
           [name: string]: unknown;
         };
