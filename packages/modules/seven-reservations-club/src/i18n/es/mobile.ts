@@ -676,4 +676,12 @@ export const mobile: CatalogShape<typeof en> = {
       notesMax: 'Máximo 500 caracteres.',
     },
   },
+  welcome: {
+    title: '7 Reservations Club',
+    body: 'Reserva canchas o llena la agenda de tu complejo, desde el celular.',
+    publish: 'Publica tu complejo gratis',
+    publishHint: 'No necesitas cuenta hasta publicar.',
+    signIn: 'Iniciar sesión',
+    signUp: 'Crear cuenta',
+  },
 };

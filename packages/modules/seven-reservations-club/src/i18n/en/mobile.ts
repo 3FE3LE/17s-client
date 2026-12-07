@@ -676,4 +676,12 @@ export const mobile = {
       notesMax: 'At most 500 characters.',
     },
   },
+  welcome: {
+    title: '7 Reservations Club',
+    body: 'Book courts or fill your venue’s schedule, from your phone.',
+    publish: 'Publish your venue for free',
+    publishHint: 'No account needed until you publish.',
+    signIn: 'Sign in',
+    signUp: 'Create account',
+  },
 } as const;
