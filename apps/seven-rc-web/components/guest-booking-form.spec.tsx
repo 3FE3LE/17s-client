@@ -60,7 +60,7 @@ describe('GuestBookingForm', () => {
     expect((container.querySelector('input[name="startAt"]') as HTMLInputElement).value).toBe(
       PROPS.startAt,
     );
-    expect((container.querySelector('input[name="fecha"]') as HTMLInputElement).value).toBe(
+    expect((container.querySelector('input[name="date"]') as HTMLInputElement).value).toBe(
       PROPS.date,
     );
     expect((container.querySelector('input[name="policyVersion"]') as HTMLInputElement).value).toBe(

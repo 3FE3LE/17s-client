@@ -91,7 +91,7 @@ export function GuestBookingForm(props: GuestBookingFormProps) {
       </h2>
       <input type="hidden" name="pitchId" value={props.pitchId} />
       <input type="hidden" name="startAt" value={props.startAt} />
-      <input type="hidden" name="fecha" value={props.date} />
+      <input type="hidden" name="date" value={props.date} />
       <input type="hidden" name="policyVersion" value={props.policyVersion} />
 
       <dl className="m-0 grid gap-xs text-md text-text">

@@ -26,13 +26,13 @@ test.describe('Public routes render', () => {
     expect(response?.status()).toBe(404);
   });
 
-  test('/c/[slug]/reserva/[token] with an unknown token is a 404', async ({ page }) => {
-    const response = await page.goto(`/c/${SLUG}/reserva/00000000-0000-4000-8000-000000000000`);
+  test('/c/[slug]/booking/[token] with an unknown token is a 404', async ({ page }) => {
+    const response = await page.goto(`/c/${SLUG}/booking/00000000-0000-4000-8000-000000000000`);
     expect(response?.status()).toBe(404);
   });
 
-  test('/c/[slug]/reserva/[token] with a malformed token is a 404', async ({ page }) => {
-    const response = await page.goto(`/c/${SLUG}/reserva/not-a-uuid`);
+  test('/c/[slug]/booking/[token] with a malformed token is a 404', async ({ page }) => {
+    const response = await page.goto(`/c/${SLUG}/booking/not-a-uuid`);
     expect(response?.status()).toBe(404);
   });
 

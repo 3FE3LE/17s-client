@@ -54,7 +54,7 @@ export default async function PublicReservationPage({ params }: PageProps) {
   const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
   const proto = requestHeaders.get('x-forwarded-proto') ?? 'https';
   const shareUrl = host
-    ? `${proto}://${host}/c/${encodeURIComponent(slug)}/reserva/${encodeURIComponent(token)}`
+    ? `${proto}://${host}/c/${encodeURIComponent(slug)}/booking/${encodeURIComponent(token)}`
     : null;
 
   return (
@@ -221,7 +221,7 @@ export default async function PublicReservationPage({ params }: PageProps) {
             venueName={reservation.venue.name}
             pitchName={reservation.pitch.name}
             when={formatSlotWhen(reservation.startAt, reservation.endAt, timeZone, locale)}
-            calendarUrl={`${shareUrl}/calendario`}
+            calendarUrl={`${shareUrl}/calendar`}
           />
         ) : null}
         <p className="m-0 text-sm leading-[18px] text-muted">{t('reservationPage.saveNote')}</p>
