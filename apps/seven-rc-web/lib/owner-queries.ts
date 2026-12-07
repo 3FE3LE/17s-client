@@ -59,7 +59,8 @@ import {
 import { useMemo } from 'react';
 import { useAccessToken } from '@/lib/use-access-token';
 
-function useOwnerApi() {
+/** Raw owner API client (BFF `/api`), for flows that chain several calls. */
+export function useOwnerApi() {
   const getAccessToken = useAccessToken();
   return useMemo(
     () => createSevenRcOwnerApi({ apiBaseUrls: ['/api'], getAccessToken }),
