@@ -30,7 +30,7 @@ import { formatMoney } from '../lib/reservation-format';
 import { SPORTS, sportLabel } from '../lib/sports';
 
 /*
- * Owner wizard with deferred sign-up (public route). Mirrors web `/empezar`: venue, court,
+ * Owner wizard with deferred sign-up (public route). Mirrors web `/start`: venue, court,
  * hours, preview; the account is asked for only to publish. Each step is its own stack
  * entry (`?step=`), so swipe-back and Android Back walk the wizard.
  */

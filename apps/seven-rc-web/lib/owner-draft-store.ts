@@ -24,7 +24,7 @@ export function getWebOwnerDraftStore(): OwnerDraftStore | null {
 }
 
 /** Where sign-up must come back to so the draft gets published. */
-export const OWNER_DRAFT_PUBLISH_PATH = '/empezar/publicar';
+export const OWNER_DRAFT_PUBLISH_PATH = '/start/publish';
 
 const listeners = new Set<() => void>();
 let memoryDraft: string | null = null;

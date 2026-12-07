@@ -23,9 +23,9 @@ import { formatAmountInput, parseAmount } from '@/lib/owner-payment';
 import { formatMoneyMinor, sportLabel, sportOptions } from '@/lib/seven-rc-format';
 
 /*
- * Deferred sign-up wizard for owners (`/empezar`). Anonymous: every step is kept in
+ * Deferred sign-up wizard for owners (`/start`). Anonymous: every step is kept in
  * localStorage and the account is asked for only on the preview, to publish. The step
- * lives in the URL (`?paso=`) so the phone's back button walks the wizard.
+ * lives in the URL (`?step=`) so the phone's back button walks the wizard.
  */
 
 const TOTAL_STEPS = 4;
@@ -62,7 +62,7 @@ export function OwnerWizard() {
   const { draft: stored, save } = useWebOwnerDraft();
   const draft = stored === undefined ? undefined : (stored ?? emptyOwnerDraft());
   const step = clampStep(
-    Number(searchParams.get('paso') ?? '1'),
+    Number(searchParams.get('step') ?? '1'),
     nextOwnerDraftStep(draft ?? null),
   );
 
@@ -76,7 +76,7 @@ export function OwnerWizard() {
   const goTo = useCallback(
     (next: number) => {
       navigated.current = true;
-      router.push(`/empezar?paso=${next}`);
+      router.push(`/start?step=${next}`);
     },
     [router],
   );
@@ -99,7 +99,7 @@ export function OwnerWizard() {
     );
   }
 
-  const back = step === 1 ? '/' : `/empezar?paso=${step - 1}`;
+  const back = step === 1 ? '/' : `/start?step=${step - 1}`;
 
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-[560px] grid-rows-[auto_1fr] px-md pt-md">

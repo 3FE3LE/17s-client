@@ -114,7 +114,7 @@ describe('PublishDraftClient', () => {
 
     expect(await screen.findByText('No hay ningún complejo esperando a publicarse.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Publicar un complejo' }).getAttribute('href')).toBe(
-      '/empezar',
+      '/start',
     );
     expect(mocks.setRole).not.toHaveBeenCalled();
     expect(mocks.api.createVenue).not.toHaveBeenCalled();

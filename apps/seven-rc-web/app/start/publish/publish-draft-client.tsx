@@ -104,7 +104,7 @@ export function PublishDraftClient({ initialRole }: { initialRole: AppRole | nul
         <div className="grid max-w-[var(--container-form)] gap-sm">
           <p className="m-0 text-md leading-[1.5] text-text">{t('wizard.publishing.noDraft')}</p>
           <Link
-            href="/empezar"
+            href="/start"
             className={cx(
               buttonRecipe({ intent: 'primary', size: 'lg', platform: 'web', fullWidth: false }),
             )}

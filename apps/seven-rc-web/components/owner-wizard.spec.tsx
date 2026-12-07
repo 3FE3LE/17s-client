@@ -66,11 +66,11 @@ describe('OwnerWizard', () => {
       version: 1,
       venue: { name: 'Canchas El Golazo', city: 'Medellín' },
     });
-    expect(nav.push).toHaveBeenCalledWith('/empezar?paso=2');
+    expect(nav.push).toHaveBeenCalledWith('/start?step=2');
   });
 
   it('never lets the URL skip a step that is still missing', () => {
-    nav.params = new URLSearchParams('paso=4');
+    nav.params = new URLSearchParams('step=4');
     render(<OwnerWizard />);
     expect(screen.getByRole('heading', { level: 1, name: 'Tu complejo' })).toBeTruthy();
   });
@@ -80,7 +80,7 @@ describe('OwnerWizard', () => {
       OWNER_DRAFT_STORAGE_KEY,
       JSON.stringify({ version: 1, venue: COMPLETE.venue }),
     );
-    nav.params = new URLSearchParams('paso=2');
+    nav.params = new URLSearchParams('step=2');
     render(<OwnerWizard />);
     await userEvent.type(screen.getByLabelText(/Precio por turno/), '0');
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -91,7 +91,7 @@ describe('OwnerWizard', () => {
 
   it('previews the venue and sends sign-up back to publish it', () => {
     window.localStorage.setItem(OWNER_DRAFT_STORAGE_KEY, JSON.stringify(COMPLETE));
-    nav.params = new URLSearchParams('paso=4');
+    nav.params = new URLSearchParams('step=4');
     render(<OwnerWizard />);
 
     expect(
@@ -99,10 +99,10 @@ describe('OwnerWizard', () => {
     ).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Canchas El Golazo' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Crear cuenta y publicar' }).getAttribute('href')).toBe(
-      '/sign-up?redirect_url=%2Fempezar%2Fpublicar',
+      '/sign-up?redirect_url=%2Fstart%2Fpublish',
     );
     expect(screen.getByRole('link', { name: 'Ya tengo cuenta' }).getAttribute('href')).toBe(
-      '/sign-in?redirect_url=%2Fempezar%2Fpublicar',
+      '/sign-in?redirect_url=%2Fstart%2Fpublish',
     );
   });
 });

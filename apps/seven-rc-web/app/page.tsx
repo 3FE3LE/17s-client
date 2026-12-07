@@ -176,7 +176,7 @@ export default async function HomePage() {
                 {t('home.bookCourt')}
               </Link>
               <Link
-                href="/empezar"
+                href="/start"
                 className={cx(
                   buttonRecipe({
                     intent: 'secondary',
