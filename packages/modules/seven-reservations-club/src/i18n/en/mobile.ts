@@ -126,6 +126,8 @@ export const mobile = {
     themeA11y: 'Use {{theme}} theme',
   },
   auth: {
+    google: 'Continue with Google',
+    googleFailed: 'We couldn’t continue with Google. Try again.',
     email: 'Email',
     emailPlaceholder: 'name@email.com',
     password: 'Password',
@@ -138,13 +140,11 @@ export const mobile = {
     oauthProcessing: 'Completing sign-in…',
     signIn: {
       subtitle: 'Sign in to manage or book courts',
-      google: 'Continue with Google',
       submit: 'Sign in',
       submitting: 'Signing in…',
       forgot: 'Forgot your password?',
       needsVerification: 'We could not complete the sign-in. Check your details and try again.',
       failed: 'We could not sign you in. Try again.',
-      googleFailed: 'We could not sign you in with Google. Try again.',
     },
     signUp: {
       subtitle: 'Create your account to get started',
