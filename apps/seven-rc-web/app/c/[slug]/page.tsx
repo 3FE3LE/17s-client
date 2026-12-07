@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { AppBadge } from '@17suit/ui';
 import { describeApiError } from '@17suit/i18n';
 import { isSlotConflictErrorKey } from '@/lib/slot-conflict';
+import { legacyQueryRedirect } from '@/lib/legacy-guest-query';
 import { getServerT } from '@/lib/i18n-server';
 import { GuestBookingForm } from '@/components/guest-booking-form';
 import { asDepositPolicy } from '@/lib/deposit-policy';
@@ -32,6 +33,11 @@ const SLOT_STATUS_VARIANT: Record<SlotStatus, 'success' | 'neutral' | 'warning'>
 interface PageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{
+    date?: string | string[];
+    slot?: string | string[];
+    conflict?: string | string[];
+    conditions?: string | string[];
+    // Spanish names from links sent before the English rename; redirected below.
     fecha?: string | string[];
     turno?: string | string[];
     conflicto?: string | string[];
@@ -50,7 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-/** Keeps `fecha` inside [today, today + horizon]; anything else falls back to today. */
+/** Keeps `date` inside [today, today + horizon]; anything else falls back to today. */
 function resolveDate(raw: string | string[] | undefined, today: string, horizon: number): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value || !DATE_KEY.test(value)) return today;
@@ -61,24 +67,27 @@ function resolveDate(raw: string | string[] | undefined, today: string, horizon:
 
 export default async function PublicVenuePage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const query = await searchParams;
+  const legacy = legacyQueryRedirect(slug, query);
+  if (legacy) redirect(legacy);
   const { t, locale } = await getServerT('play');
   const venue = await fetchPublicVenue(slug);
   if (!venue) notFound();
 
-  const { fecha, turno, conflicto, condiciones } = await searchParams;
-  const date = resolveDate(fecha, venue.today, venue.bookingHorizonDays);
+  const { date: rawDate, slot, conflict, conditions } = query;
+  const date = resolveDate(rawDate, venue.today, venue.bookingHorizonDays);
   const maxDate = addDaysToDateKey(venue.today, venue.bookingHorizonDays);
   const availability = await fetchPublicVenueAvailability(slug, date);
   if (!availability) notFound();
 
   const timeZone = safeTimeZone(venue.timezone);
 
-  // `turno` = "<pitchId>|<startAt>". Honored only while that slot is still free on this date.
-  const turnoRaw = Array.isArray(turno) ? turno[0] : turno;
-  const [turnoPitchId, turnoStartAt] = (turnoRaw ?? '').split('|');
-  const selectedPitch = availability.pitches.find((pitch) => pitch.pitchId === turnoPitchId);
+  // `slot` = "<pitchId>|<startAt>". Honored only while that slot is still free on this date.
+  const slotRaw = Array.isArray(slot) ? slot[0] : slot;
+  const [slotPitchId, slotStartAt] = (slotRaw ?? '').split('|');
+  const selectedPitch = availability.pitches.find((pitch) => pitch.pitchId === slotPitchId);
   const selectedSlot = selectedPitch?.slots.find(
-    (slot) => slot.startAt === turnoStartAt && slot.status === 'AVAILABLE',
+    (candidate) => candidate.startAt === slotStartAt && candidate.status === 'AVAILABLE',
   );
   // Conditions resolve per pitch (pitch value ?? venue value); fall back to the venue's.
   const policyPitch = venue.pitches.find((pitch) => pitch.id === selectedPitch?.pitchId);
@@ -90,10 +99,10 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
     noShowDeposit: asDepositPolicy(policyPitch?.noShowDeposit ?? venue.noShowDeposit),
     conditionsText: policyPitch?.conditionsText ?? venue.conditionsText ?? null,
   };
-  const conflictRaw = Array.isArray(conflicto) ? conflicto[0] : conflicto;
+  const conflictRaw = Array.isArray(conflict) ? conflict[0] : conflict;
   const conflictKey = isSlotConflictErrorKey(conflictRaw) ? conflictRaw : null;
   const hadConflict = conflictRaw === '1' || conflictKey !== null;
-  const conditionsChanged = (Array.isArray(condiciones) ? condiciones[0] : condiciones) === '1';
+  const conditionsChanged = (Array.isArray(conditions) ? conditions[0] : conditions) === '1';
 
   return (
     <main className="mx-auto grid w-full max-w-[var(--container-content)] gap-xl px-lg py-xl">
@@ -167,12 +176,12 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
         </h2>
         <form method="get" className="flex flex-wrap items-end gap-sm">
           <div className="grid gap-xs">
-            <label htmlFor="fecha" className="text-sm leading-[18px] text-text">
+            <label htmlFor="date" className="text-sm leading-[18px] text-text">
               {t('venuePage.dateLabel')}
             </label>
             <input
-              id="fecha"
-              name="fecha"
+              id="date"
+              name="date"
               type="date"
               defaultValue={date}
               min={venue.today}
@@ -225,9 +234,9 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
                         {free ? (
                           <a
                             href={`?${new URLSearchParams({
-                              fecha: date,
-                              turno: `${pitch.pitchId}|${slot.startAt}`,
-                            }).toString()}#reservar`}
+                              date,
+                              slot: `${pitch.pitchId}|${slot.startAt}`,
+                            }).toString()}#book`}
                             aria-current={
                               selectedSlot?.startAt === slot.startAt &&
                               selectedPitch?.pitchId === pitch.pitchId
@@ -261,7 +270,7 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
       </section>
 
       {selectedPitch && selectedSlot ? (
-        <div id="reservar" className="scroll-mt-lg">
+        <div id="book" className="scroll-mt-lg">
           <GuestBookingForm
             key={`${selectedPitch.pitchId}|${selectedSlot.startAt}`}
             slug={venue.slug}

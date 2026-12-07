@@ -6,6 +6,9 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
+  redirect: (url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  },
 }));
 vi.mock('@/lib/public-venue-api', () => ({
   fetchPublicVenue: vi.fn(),
@@ -87,7 +90,7 @@ describe('public venue page /c/[slug]', () => {
   it('falls back to today for an invalid date instead of failing', async () => {
     await PublicVenuePage({
       params: Promise.resolve({ slug: 'cancha-la-70' }),
-      searchParams: Promise.resolve({ fecha: 'basura' }),
+      searchParams: Promise.resolve({ date: 'basura' }),
     });
 
     expect(fetchPublicVenueAvailability).toHaveBeenCalledWith('cancha-la-70', '2026-11-23');
@@ -96,7 +99,7 @@ describe('public venue page /c/[slug]', () => {
   it('clamps a date past the booking horizon to today', async () => {
     await PublicVenuePage({
       params: Promise.resolve({ slug: 'cancha-la-70' }),
-      searchParams: Promise.resolve({ fecha: '2027-12-31' }),
+      searchParams: Promise.resolve({ date: '2027-12-31' }),
     });
 
     expect(fetchPublicVenueAvailability).toHaveBeenCalledWith('cancha-la-70', '2026-11-23');
@@ -105,7 +108,7 @@ describe('public venue page /c/[slug]', () => {
   it('clamps a past date to today', async () => {
     await PublicVenuePage({
       params: Promise.resolve({ slug: 'cancha-la-70' }),
-      searchParams: Promise.resolve({ fecha: '2026-11-01' }),
+      searchParams: Promise.resolve({ date: '2026-11-01' }),
     });
 
     expect(fetchPublicVenueAvailability).toHaveBeenCalledWith('cancha-la-70', '2026-11-23');
@@ -120,5 +123,15 @@ describe('public venue page /c/[slug]', () => {
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+  it('sends links with the old Spanish params to the English URL', async () => {
+    vi.mocked(fetchPublicVenue).mockClear();
+    await expect(
+      PublicVenuePage({
+        params: Promise.resolve({ slug: 'cancha-la-70' }),
+        searchParams: Promise.resolve({ fecha: '2026-11-24' }),
+      }),
+    ).rejects.toThrow('NEXT_REDIRECT /c/cancha-la-70?date=2026-11-24');
+    expect(fetchPublicVenue).not.toHaveBeenCalled();
   });
 });

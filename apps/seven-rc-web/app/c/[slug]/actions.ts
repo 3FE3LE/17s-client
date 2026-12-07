@@ -45,8 +45,8 @@ export async function reserveAction(
   const pitchId = text(data, 'pitchId');
   const startAt = text(data, 'startAt');
   const seenPolicy = Number.parseInt(text(data, 'policyVersion'), 10);
-  const date = text(data, 'fecha');
-  const back = `/c/${encodeURIComponent(slug)}${DATE_KEY.test(date) ? `?fecha=${date}` : ''}`;
+  const date = text(data, 'date');
+  const back = `/c/${encodeURIComponent(slug)}${DATE_KEY.test(date) ? `?date=${date}` : ''}`;
 
   const venue = await fetchPublicVenue(slug);
   if (!venue) redirect(`/c/${encodeURIComponent(slug)}`);
@@ -82,21 +82,21 @@ export async function reserveAction(
   }
 
   if (result.ok) {
-    redirect(`/c/${encodeURIComponent(slug)}/reserva/${result.reservation.token}`);
+    redirect(`/c/${encodeURIComponent(slug)}/booking/${result.reservation.token}`);
   }
   if (result.status === 409 && result.code === 'POLICY_CHANGED') {
     // The cached venue still holds the old terms: drop it so the redirect shows the new ones.
     revalidatePath(`/c/${encodeURIComponent(slug)}`);
-    redirect(`${back}${back.includes('?') ? '&' : '?'}condiciones=1`);
+    redirect(`${back}${back.includes('?') ? '&' : '?'}conditions=1`);
   }
   if (isSlotConflictErrorKey(result.errorKey)) {
     // Availability is never cached; the redirect refetches it and shows the specific reason.
     revalidatePath(`/c/${encodeURIComponent(slug)}`);
-    redirect(`${back}${back.includes('?') ? '&' : '?'}conflicto=${result.errorKey}`);
+    redirect(`${back}${back.includes('?') ? '&' : '?'}conflict=${result.errorKey}`);
   }
   if (result.status === 409) {
     // Availability is re-fetched by the redirect, so the taken slot disappears from the list.
-    redirect(`${back}${back.includes('?') ? '&' : '?'}conflicto=1`);
+    redirect(`${back}${back.includes('?') ? '&' : '?'}conflict=1`);
   }
   if (result.status === 429) {
     return failure({}, 'Demasiados intentos seguidos. Espera un minuto e intenta de nuevo.');
@@ -130,7 +130,7 @@ export async function cancelReservationAction(
     return { error: 'No pudimos conectar con el servidor. Intenta de nuevo.' };
   }
   if (result.ok) {
-    revalidatePath(`/c/${encodeURIComponent(slug)}/reserva/${token}`);
+    revalidatePath(`/c/${encodeURIComponent(slug)}/booking/${token}`);
     return { error: null };
   }
   if (result.status === 400) {
