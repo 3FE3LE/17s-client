@@ -4,10 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
-vi.mock('@17suit/module-seven-reservations-club/client', () => ({
-  useCurrentUserRoleQuery: () => ({ role: 'OWNER', isLoading: false }),
-  useRoleGate: vi.fn(),
-}));
 const reportQuery = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/owner-queries', () => ({
   useOwnerVenuesQuery: () => ({

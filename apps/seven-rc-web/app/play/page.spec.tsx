@@ -9,9 +9,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-const role = vi.hoisted(() => ({ value: 'PLAYER', isLoading: false }));
+// A legacy role read would return none: /play must not depend on it any more.
 vi.mock('@17suit/module-seven-reservations-club/client', () => ({
-  useCurrentUserRoleQuery: () => ({ role: role.value, isLoading: role.isLoading }),
+  useCurrentUserRoleQuery: () => ({ role: null, isLoading: false }),
   useRoleGate: vi.fn(),
 }));
 
@@ -37,31 +37,18 @@ vi.mock('@/lib/player-queries', () => ({
 import PlayPage from './page';
 
 beforeEach(() => {
-  role.value = 'PLAYER';
-  role.isLoading = false;
   venuesQuery.mockClear();
 });
 
 describe('/play page', () => {
-  it('shows the account skeleton while the role loads and mounts no player queries', () => {
-    role.value = '';
-    role.isLoading = true;
+  it('renders the booking flow for any signed-in account, with no role', () => {
     render(<PlayPage />);
 
-    expect(screen.getByText('Cargando tu cuenta…')).toBeTruthy();
-    expect(venuesQuery).not.toHaveBeenCalled();
+    expect(screen.queryByText('Cargando tu cuenta…')).toBeNull();
+    expect(screen.getByLabelText('Buscar complejo')).toBeTruthy();
   });
 
-  it('keeps a non-player on the skeleton instead of rendering the booking flow', () => {
-    role.value = 'OWNER';
-    render(<PlayPage />);
-
-    expect(screen.getByText('Cargando tu cuenta…')).toBeTruthy();
-    expect(screen.queryByLabelText('Buscar complejo')).toBeNull();
-    expect(venuesQuery).not.toHaveBeenCalled();
-  });
-
-  it('renders the search and the empty venue state for a player', () => {
+  it('renders the search and the empty venue state', () => {
     render(<PlayPage />);
 
     expect(screen.getByLabelText('Buscar complejo')).toBeTruthy();

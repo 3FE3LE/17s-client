@@ -1,13 +1,8 @@
 'use client';
 
-import {
-  useCurrentUserRoleQuery,
-  useRoleGate,
-} from '@17suit/module-seven-reservations-club/client';
 import { useTranslation } from '@17suit/i18n/react';
 import { AppBadge, AppFrame, AppButton, AppInput } from '@17suit/ui';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PhoneAbusePanel } from '@/components/phone-abuse-panel';
 import { InlineError, ListSkeleton, SectionHeader, SelectField } from '@/components/seven-rc-ui';
@@ -35,18 +30,6 @@ const WINDOW_VALUES = ['90', '180', '365'] as const;
 const FUTURE_DAYS = 30;
 
 export default function OwnerCustomersPage() {
-  const router = useRouter();
-  const { t } = useTranslation('owner');
-  const { role, isLoading } = useCurrentUserRoleQuery();
-  useRoleGate({ required: 'OWNER', router });
-
-  if (isLoading || role !== 'OWNER') {
-    return (
-      <AppFrame appName={t('customers.title')} subtitle={t('customers.loadingAccount')}>
-        <ListSkeleton rows={3} label={t('customers.loadingAccountLabel')} />
-      </AppFrame>
-    );
-  }
   return <CustomersWorkspace />;
 }
 

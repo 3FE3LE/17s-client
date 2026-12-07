@@ -8,7 +8,6 @@ import type { Metadata } from 'next';
 import { Amaranth, Arvo, Zilla_Slab } from 'next/font/google';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { RoleSwitch } from '@/components/role-switch';
 import { SevenRcClientProviders } from '@/components/seven-rc-client-providers';
 import { SignOutControl } from '@/components/sign-out-control';
 import './globals.css';
@@ -74,10 +73,19 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <SevenRcClientProviders>
               {isSignedIn ? (
                 <header className="bg-background px-lg pt-sm">
-                  <div className="mx-auto flex w-full max-w-[var(--container-content)] flex-wrap justify-end gap-sm">
-                    <RoleSwitch />
+                  <nav
+                    aria-label={t('nav.label')}
+                    className="mx-auto flex w-full max-w-[var(--container-content)] flex-wrap justify-end gap-sm"
+                  >
+                    <Link href="/play" className={footerButton('secondary')}>
+                      {t('nav.bookCourts')}
+                    </Link>
+                    {/* /owner opens the setup wizard when the account has no venue yet. */}
+                    <Link href="/owner" className={footerButton('secondary')}>
+                      {t('nav.myVenues')}
+                    </Link>
                     <SignOutControl className={footerButton('secondary')} />
-                  </div>
+                  </nav>
                 </header>
               ) : null}
               {children}

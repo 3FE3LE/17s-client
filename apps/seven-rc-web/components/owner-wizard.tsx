@@ -55,7 +55,7 @@ function errorText(t: (key: string) => string, message: string | undefined): str
   return message ? t(message) : null;
 }
 
-export function OwnerWizard() {
+export function OwnerWizard({ signedIn = false }: { signedIn?: boolean }) {
   const { t } = useTranslation('venue');
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -137,7 +137,13 @@ export function OwnerWizard() {
           onSubmit={(hours) => saveAndContinue({ hours })}
         />
       ) : (
-        <PreviewStep headingRef={headingRef} back={back} draft={draft} onEdit={goTo} />
+        <PreviewStep
+          headingRef={headingRef}
+          back={back}
+          draft={draft}
+          onEdit={goTo}
+          signedIn={signedIn}
+        />
       )}
     </main>
   );
@@ -562,11 +568,14 @@ function PreviewStep({
   back,
   draft,
   onEdit,
+  signedIn,
 }: {
   headingRef: (node: HTMLHeadingElement | null) => void;
   back: string;
   draft: OwnerDraft;
   onEdit: (step: number) => void;
+  /** Already signed in: publish straight away instead of going through sign-up. */
+  signedIn: boolean;
 }) {
   const { t, i18n } = useTranslation('venue');
   const { venue, pitch, hours } = draft;
@@ -653,20 +662,22 @@ function PreviewStep({
           {t('wizard.back')}
         </Link>
         <Link
-          href={`/sign-up?redirect_url=${publishTarget}`}
+          href={signedIn ? OWNER_DRAFT_PUBLISH_PATH : `/sign-up?redirect_url=${publishTarget}`}
           className={cx(
             buttonRecipe({ intent: 'primary', size: 'lg', platform: 'web', fullWidth: true }),
           )}
         >
-          {t('wizard.preview.cta')}
+          {signedIn ? t('wizard.preview.ctaSignedIn') : t('wizard.preview.cta')}
         </Link>
       </ActionBar>
-      <Link
-        href={`/sign-in?redirect_url=${publishTarget}`}
-        className="mx-auto mb-md inline-flex min-h-11 items-center text-sm font-bold text-text underline underline-offset-4"
-      >
-        {t('wizard.preview.signIn')}
-      </Link>
+      {signedIn ? null : (
+        <Link
+          href={`/sign-in?redirect_url=${publishTarget}`}
+          className="mx-auto mb-md inline-flex min-h-11 items-center text-sm font-bold text-text underline underline-offset-4"
+        >
+          {t('wizard.preview.signIn')}
+        </Link>
+      )}
     </section>
   );
 }

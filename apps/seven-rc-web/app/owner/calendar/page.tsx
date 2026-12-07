@@ -4,15 +4,12 @@ import {
   addDaysToKey,
   buildCalendarEvents,
   startOfWeekKey,
-  useCurrentUserRoleQuery,
-  useRoleGate,
   type CalendarEvent,
   type CalendarOpeningHours,
 } from '@17suit/module-seven-reservations-club/client';
 import { useTranslation } from '@17suit/i18n/react';
 import { AppBadge, AppButton, AppFrame } from '@17suit/ui';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useNow } from '@/lib/use-now';
 import {
@@ -55,18 +52,6 @@ function pitchOpeningHours(pitch: {
 }
 
 export default function OwnerCalendarPage() {
-  const router = useRouter();
-  const { t } = useTranslation('owner');
-  const { role, isLoading } = useCurrentUserRoleQuery();
-  useRoleGate({ required: 'OWNER', router });
-
-  if (isLoading || role !== 'OWNER') {
-    return (
-      <AppFrame appName={t('calendar.title')} subtitle={t('calendar.loadingAccount')}>
-        <ListSkeleton rows={3} label={t('calendar.loadingAccountLabel')} />
-      </AppFrame>
-    );
-  }
   return <CalendarWorkspace />;
 }
 

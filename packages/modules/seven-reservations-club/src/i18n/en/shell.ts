@@ -7,6 +7,11 @@ export const shell = {
     suite: '17Suit',
     product: 'Seven Reservations Club',
   },
+  nav: {
+    label: 'Account',
+    bookCourts: 'Book courts',
+    myVenues: 'My venues',
+  },
   footer: {
     productTagline: 'Court bookings and scheduling for sports venues.',
     goToDashboard: 'Go to my dashboard',

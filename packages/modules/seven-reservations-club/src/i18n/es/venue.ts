@@ -417,6 +417,7 @@ export const venue: CatalogShape<typeof en> = {
       perSlot: '{{amount}} por turno',
       slotsSample: 'Primeros turnos',
       cta: 'Crear cuenta y publicar',
+      ctaSignedIn: 'Publicar complejo',
       signIn: 'Ya tengo cuenta',
       free: 'Gratis. 17Suit no les cobra nada a tus jugadores.',
     },
