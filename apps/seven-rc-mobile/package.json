@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "expo start --port 8087",
+    "dev:go": "expo start --port 8087 --go",
     "dev:tunnel": "ANDROID_HOME= ANDROID_SDK_ROOT= expo start --port 8087 --tunnel",
     "build": "expo export --platform all",
     "lint": "eslint . --max-warnings=0",
@@ -13,6 +14,7 @@
     "clean": "rm -rf .expo dist web-build",
     "build:ios": "eas build --platform ios",
     "build:android": "eas build --platform android",
+    "build:dev:android": "npx eas-cli@latest build --profile development --platform android",
     "dev:product": "pnpm run dev",
     "android": "expo run:android",
     "ios": "expo run:ios",
@@ -38,6 +40,7 @@
     "expo-auth-session": "~58.0.19",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.8",
+    "expo-dev-client": "~58.0.22",
     "expo-font": "~58.0.12",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
