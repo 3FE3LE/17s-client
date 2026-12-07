@@ -992,7 +992,7 @@ function BookingSuccess({
       tabIndex={-1}
       role="status"
       aria-live="polite"
-      className="grid gap-md rounded-[var(--radius-lg)] border border-success/60 bg-feedback-success-soft p-lg outline-none focus-visible:ring-2 focus-visible:ring-action-primary/40"
+      className="grid gap-md rounded-[var(--radius-lg)] border border-success/60 bg-feedback-success-soft p-lg"
     >
       <div className="grid gap-xs">
         <h3 className="m-0 font-arvo text-lg leading-[1.3] text-text">

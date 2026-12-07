@@ -56,7 +56,12 @@ function collectFiles(dirPath, files = []) {
   }
 
   for (const entry of readdirSync(dirPath)) {
-    if (entry === 'node_modules' || entry === '.next' || entry === 'dist' || entry === '.turbo') {
+    if (
+      entry === 'node_modules' ||
+      entry.startsWith('.next') ||
+      entry === 'dist' ||
+      entry === '.turbo'
+    ) {
       continue;
     }
 
@@ -106,8 +111,36 @@ for (const scanRoot of scanRoots) {
   }
 }
 
+// Focus suppression is checked in every app and package, not only the default
+// scan list: the shared `:focus-visible` outline (tailwind-config/web-patterns.css)
+// is the single focus indicator, and a utility class silently overrides it.
+const focusSuppressionPatterns = [
+  { name: 'focus outline removed', pattern: /\boutline-none\b/g },
+  { name: 'faint focus ring', pattern: /\bring-action-primary\/\d+\b/g },
+];
+// Programmatic focus targets of skip links: a ring around the whole region adds noise.
+const focusSuppressionAllowed = new Set(['apps/admin/components/admin-shell.tsx']);
+
+for (const scanRoot of ['apps', 'packages']) {
+  for (const file of collectFiles(join(root, scanRoot))) {
+    const filePath = relative(root, file).split(sep).join('/');
+    if (focusSuppressionAllowed.has(filePath)) continue;
+
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, index) => {
+        focusSuppressionPatterns.forEach(({ name, pattern }) => {
+          pattern.lastIndex = 0;
+          (line.match(pattern) ?? []).forEach((match) => {
+            findings.push({ filePath, line: index + 1, name, match });
+          });
+        });
+      });
+  }
+}
+
 if (findings.length > 0) {
-  console.error('Raw style values found outside token/theme files:');
+  console.error('Raw style values or focus suppression found outside token/theme files:');
   findings.slice(0, 80).forEach((finding) => {
     console.error(
       `${finding.filePath}:${finding.line} ${finding.name}: ${JSON.stringify(finding.match)}`,

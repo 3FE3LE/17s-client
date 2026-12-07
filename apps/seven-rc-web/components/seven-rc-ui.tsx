@@ -321,7 +321,7 @@ export function ChoiceChip({
         'relative flex min-h-11 cursor-pointer select-none flex-col justify-center rounded-[var(--radius-md)] border border-border-strong bg-surface px-3 py-2 text-text transition-colors',
         'hover:border-action-primary',
         'has-[:checked]:border-action-primary has-[:checked]:bg-action-primary-soft',
-        'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-action-primary/40',
+        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-action-primary',
         'has-[:disabled]:cursor-not-allowed has-[:disabled]:border-border-default has-[:disabled]:bg-transparent has-[:disabled]:text-muted has-[:disabled]:hover:border-border-default',
         className,
       )}

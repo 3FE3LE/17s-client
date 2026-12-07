@@ -514,7 +514,7 @@ function OwnerWorkspace() {
                     tabIndex={-1}
                     aria-label={t('page.pending.rowLabel', { name: customerLabel(reservation, t) })}
                     className={cx(
-                      'grid gap-sm rounded-[var(--radius-lg)] border bg-background p-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-action-primary/40 md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
+                      'grid gap-sm rounded-[var(--radius-lg)] border bg-background p-md transition-colors md:grid-cols-[minmax(0,1fr)_auto] md:items-center',
                       outcome === 'confirmed'
                         ? 'border-success/60 bg-feedback-success-soft'
                         : outcome === 'rejected'
