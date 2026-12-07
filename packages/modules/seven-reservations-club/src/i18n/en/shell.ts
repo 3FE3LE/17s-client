@@ -38,7 +38,7 @@ export const shell = {
     heroBody:
       'Seven Reservations Club shows the available slots for each court. You pick the day and time, the venue confirms your booking and you see the status in one place, without WhatsApp message chains.',
     bookCourt: 'Book a court',
-    publishVenue: 'Publish my venue',
+    publishVenue: 'Publish your venue for free',
     haveAccount: 'Already have an account?',
     signInLink: 'Sign in',
     howItWorks: 'How it works',

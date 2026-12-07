@@ -4,10 +4,12 @@ import {
 } from '@17suit/module-seven-reservations-club/client';
 import { useAppTheme } from '@17suit/ui-native';
 import { usePulseAnimation, useRouteRoleSplash } from '@17suit/ui-native';
-import { useRouter, useRootNavigationState } from 'expo-router';
+import { Redirect, useRouter, useRootNavigationState } from 'expo-router';
 import { useAuth, useUser } from '@clerk/clerk-expo';
+import { isOwnerDraftComplete } from '@17suit/module-seven-reservations-club';
 import { Animated, Image, View } from 'react-native';
 import logo from '../assets/icon-17suit.png';
+import { useOwnerDraft } from '../lib/owner-draft-store';
 
 export default function IndexScreen() {
   const router = useRouter();
@@ -21,6 +23,9 @@ export default function IndexScreen() {
   const { theme } = useAppTheme();
   const pulse = usePulseAnimation();
   const isNavigationReady = Boolean(rootNavigationState?.key);
+  const { draft } = useOwnerDraft();
+  // Back from sign-up with a venue built in the wizard: publish it before anything else.
+  const publishDraft = Boolean(isSignedIn) && isOwnerDraftComplete(draft ?? null);
 
   useRouteRoleSplash({
     router,
@@ -30,10 +35,12 @@ export default function IndexScreen() {
     role,
     error,
     roleOnboardingPath: '/role',
-    signedOutPath: '/sign-in',
+    signedOutPath: '/welcome',
     resolveHomePath: getSevenReservationsClubRoleHomePath,
-    ready: isNavigationReady,
+    ready: isNavigationReady && draft !== undefined && !publishDraft,
   });
+
+  if (publishDraft && isNavigationReady) return <Redirect href="/publish-draft" />;
 
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.04] });
   const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });

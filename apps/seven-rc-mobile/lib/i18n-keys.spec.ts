@@ -15,16 +15,19 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Static keys: `t('a.b')` calls and `titleKey` / `labelKey` style constants. */
-function usedKeys(): Map<string, string> {
+/**
+ * Static keys: `t('a.b')` calls and `titleKey` / `labelKey` style constants read the
+ * `mobile` catalog; `tv('a.b')` reads the shared `venue` catalog (owner wizard).
+ */
+function usedKeys(fn: 't' | 'tv' = 't'): Map<string, string> {
   const used = new Map<string, string>();
   for (const dir of SOURCE_DIRS) {
     for (const file of sourceFiles(join(APP_ROOT, dir))) {
       const source = readFileSync(file, 'utf8');
-      const patterns = [
-        /\bt\(\s*['"`]([A-Za-z0-9_.]+)['"`]/g,
-        /\b[A-Za-z]*Key:\s*['"]([A-Za-z0-9_.]+)['"]/g,
-      ];
+      const patterns =
+        fn === 'tv'
+          ? [/\btv\(\s*['"`]([A-Za-z0-9_.]+)['"`]/g]
+          : [/\bt\(\s*['"`]([A-Za-z0-9_.]+)['"`]/g, /\b[A-Za-z]*Key:\s*['"]([A-Za-z0-9_.]+)['"]/g];
       for (const pattern of patterns) {
         for (const match of source.matchAll(pattern)) {
           const key = match[1];
@@ -66,5 +69,11 @@ describe('mobile i18n catalog', () => {
   it.each(['en', 'es'] as const)('defines every key the app uses in `%s`', (locale) => {
     const catalog = flatten(sevenRcResources[locale].mobile);
     expect(missingIn(catalog, used)).toEqual([]);
+  });
+
+  it.each(['en', 'es'] as const)('defines every `venue` key the app uses in `%s`', (locale) => {
+    const venueUsed = usedKeys('tv');
+    expect(venueUsed.size).toBeGreaterThan(20);
+    expect(missingIn(flatten(sevenRcResources[locale].venue), venueUsed)).toEqual([]);
   });
 });

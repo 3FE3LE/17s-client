@@ -41,7 +41,7 @@ export const shell: CatalogShape<typeof en> = {
     heroBody:
       'Seven Reservations Club muestra los turnos disponibles de cada cancha. Eliges día y hora, el complejo confirma tu reserva y ves el estado en un solo lugar, sin cadenas de mensajes por WhatsApp.',
     bookCourt: 'Reservar una cancha',
-    publishVenue: 'Publicar mi complejo',
+    publishVenue: 'Publica tu complejo gratis',
     haveAccount: '¿Ya tienes cuenta?',
     signInLink: 'Inicia sesión',
     howItWorks: 'Cómo funciona',

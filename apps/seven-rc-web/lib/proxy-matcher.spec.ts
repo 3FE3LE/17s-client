@@ -20,3 +20,13 @@ describe('proxy matcher', () => {
     expect(matches(path)).toBe(false),
   );
 });
+
+// Deferred sign-up: the owner wizard is reachable signed out, publishing it is not.
+describe('public routes', () => {
+  it('opens the owner wizard without a session but keeps its publish step private', async () => {
+    const { PUBLIC_AUTH_BRIDGE_ROUTES } = await import('../proxy');
+    expect(PUBLIC_AUTH_BRIDGE_ROUTES).toContain('/start');
+    expect(PUBLIC_AUTH_BRIDGE_ROUTES.some((route) => route.startsWith('/start/'))).toBe(false);
+    expect(PUBLIC_AUTH_BRIDGE_ROUTES).not.toContain('/start(.*)');
+  });
+});

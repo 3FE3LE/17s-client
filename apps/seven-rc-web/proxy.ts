@@ -2,8 +2,10 @@ import { createNextClerkMiddleware } from '@17suit/core/auth/next';
 import { NextResponse } from 'next/server';
 import { isFakeAuthEnabled } from '@/lib/fake-auth';
 
-const PUBLIC_AUTH_BRIDGE_ROUTES = [
+/** `/start` (owner wizard) is public; `/start/publish` is not: it needs the new account. */
+export const PUBLIC_AUTH_BRIDGE_ROUTES = [
   '/',
+  '/start',
   '/c/(.*)',
   '/sign-in(.*)',
   '/sign-up(.*)',

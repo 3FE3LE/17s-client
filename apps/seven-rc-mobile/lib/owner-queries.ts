@@ -28,7 +28,8 @@ import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { resolveApiBaseUrls, resolveClerkJwtTemplate } from './seven-rc-api';
 
-function useOwnerApi() {
+/** Raw owner API client, for flows that chain several calls (owner wizard publish). */
+export function useOwnerApi() {
   const { getToken } = useAuth();
   const apiBaseUrls = useMemo(() => resolveApiBaseUrls(), []);
   const jwtTemplate = useMemo(() => resolveClerkJwtTemplate(), []);
