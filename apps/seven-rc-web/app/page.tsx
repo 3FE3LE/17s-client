@@ -29,10 +29,6 @@ const audiences = (t: T) =>
     },
   ] as const;
 
-/** Sign-up that lands on role onboarding with the matching option pre-selected. */
-const signUpFor = (rol: 'jugador' | 'complejo') =>
-  `/sign-up?redirect_url=${encodeURIComponent(`/onboarding/role?rol=${rol}`)}`;
-
 const PREVIEW_SLOTS = [
   { hour: 6, free: false },
   { hour: 7, free: true, selected: true },
@@ -162,7 +158,7 @@ export default async function HomePage() {
 
             <div className="mt-[var(--spacing-lg)] flex flex-wrap gap-[var(--spacing-sm)]">
               <Link
-                href={signUpFor('jugador')}
+                href="/search"
                 className={cx(
                   buttonRecipe({
                     intent: 'primary',

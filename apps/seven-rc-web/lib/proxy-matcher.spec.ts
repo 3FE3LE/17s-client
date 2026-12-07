@@ -29,4 +29,9 @@ describe('public routes', () => {
     expect(PUBLIC_AUTH_BRIDGE_ROUTES.some((route) => route.startsWith('/start/'))).toBe(false);
     expect(PUBLIC_AUTH_BRIDGE_ROUTES).not.toContain('/start(.*)');
   });
+
+  it('lets players search venues without a session', async () => {
+    const { PUBLIC_AUTH_BRIDGE_ROUTES } = await import('../proxy');
+    expect(PUBLIC_AUTH_BRIDGE_ROUTES).toContain('/search');
+  });
 });
