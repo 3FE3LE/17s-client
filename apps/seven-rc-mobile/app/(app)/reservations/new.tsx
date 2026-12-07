@@ -183,16 +183,22 @@ function NewReservationForm({ venue }: { venue: VenueSnapshot }) {
     code ? (code.includes(':') ? t(code) : t(`reservationNew.errors.${code}`)) : null;
   const queryClient = useQueryClient();
   const { theme } = useAppTheme();
-  const params = useLocalSearchParams<{ pitchId?: string | string[] }>();
-  const pitchIdParam = Array.isArray(params.pitchId) ? params.pitchId[0] : params.pitchId;
+  const params = useLocalSearchParams<{
+    pitchId?: string | string[];
+    date?: string | string[];
+    startAt?: string | string[];
+  }>();
+  const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
+  const pitchIdParam = first(params.pitchId);
 
   const pitchesQuery = usePlayerVenuePitchesQuery(venue.id);
   const venueTimeZone = venue.timezone;
   const now = useNow();
   const createReservation = useCreateReservationMutation();
   // The date, not its index: "Today" shifts when the venue's day rolls over.
-  const [pickedDateKey, setPickedDateKey] = useState<string | null>(null);
-  const [pickedStartAt, setPickedStartAt] = useState<string | null>(null);
+  // `date` + `startAt` come from a slot picked before sign-up (public venue screen).
+  const [pickedDateKey, setPickedDateKey] = useState<string | null>(first(params.date) ?? null);
+  const [pickedStartAt, setPickedStartAt] = useState<string | null>(first(params.startAt) ?? null);
   const [pickedTurns, setPickedTurns] = useState(1);
   const [showDetails, setShowDetails] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);

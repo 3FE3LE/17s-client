@@ -53,6 +53,10 @@ export type ReservationPaymentKind = ApiSchema<'ReservationPaymentKind'>;
 export type ReservationPaymentMethod = ApiSchema<'ReservationPaymentMethod'>;
 export type VenueSettings = ApiSchema<'VenueResponseDto'>;
 export type IntegrationStatus = ApiSchema<'IntegrationStatusResponseDto'>;
+export type PublicVenueSummary = ApiSchema<'PublicVenueSummaryDto'>;
+/** Published venue by slug (`/7rc/public/venues/{slug}`); `PublicVenue` is the player list row. */
+export type PublicVenueProfile = ApiSchema<'PublicVenueResponseDto'>;
+export type PublicVenueAvailability = ApiSchema<'PublicVenueAvailabilityResponseDto'>;
 
 export interface SevenRcApiClientOptions {
   apiBaseUrls: string[];
@@ -272,13 +276,18 @@ export class SevenRcApiError extends Error {
   }
 }
 
-function createRequest(options: SevenRcApiClientOptions) {
+/** `getAccessToken: null` builds an anonymous client for the public (`/7rc/public`) routes. */
+function createRequest(
+  options: Omit<SevenRcApiClientOptions, 'getAccessToken'> & {
+    getAccessToken: SevenRcApiClientOptions['getAccessToken'] | null;
+  },
+) {
   const apiBaseUrls = normalizeApiBaseUrls(options.apiBaseUrls);
   const { getAccessToken, timeoutMs = 8_000 } = options;
 
   return async function request<T>(path: string, init: RequestInit): Promise<T> {
-    const token = await getAccessToken();
-    if (!token) {
+    const token = getAccessToken ? await getAccessToken() : null;
+    if (getAccessToken && !token) {
       throw new Error('Unauthorized');
     }
 
@@ -300,7 +309,7 @@ function createRequest(options: SevenRcApiClientOptions) {
             ...init,
             headers: {
               Accept: 'application/json',
-              Authorization: `Bearer ${token}`,
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
               ...(init.headers ?? {}),
             },
           },
@@ -621,6 +630,38 @@ export function createSevenRcPlayerApi(options: SevenRcApiClientOptions): SevenR
         {
           method: 'POST',
         },
+      );
+    },
+  };
+}
+
+/** No-account reads: venue directory, venue profile and availability by slug. */
+export interface SevenRcPublicApi {
+  searchVenues: (query?: string) => Promise<PublicVenueSummary[]>;
+  getVenue: (slug: string) => Promise<PublicVenueProfile>;
+  getAvailability: (slug: string, date: string) => Promise<PublicVenueAvailability>;
+}
+
+export function createSevenRcPublicApi(
+  options: Omit<SevenRcApiClientOptions, 'getAccessToken'>,
+): SevenRcPublicApi {
+  const request = createRequest({ ...options, getAccessToken: null });
+  const venuePath = (slug: string) => `/7rc/public/venues/${encodeURIComponent(slug)}`;
+  return {
+    searchVenues(query) {
+      const term = query?.trim();
+      return request<PublicVenueSummary[]>(
+        term ? `/7rc/public/venues?q=${encodeURIComponent(term)}` : '/7rc/public/venues',
+        { method: 'GET' },
+      );
+    },
+    getVenue(slug) {
+      return request<PublicVenueProfile>(venuePath(slug), { method: 'GET' });
+    },
+    getAvailability(slug, date) {
+      return request<PublicVenueAvailability>(
+        `${venuePath(slug)}/availability?date=${encodeURIComponent(date)}`,
+        { method: 'GET' },
       );
     },
   };
