@@ -53,7 +53,8 @@ export default function PublishDraftScreen() {
       await ownerDraftStore.clear();
       await queryClient.invalidateQueries({ queryKey: ['seven-rc'] });
       router.replace('/home');
-    } catch {
+    } catch (error) {
+      if (__DEV__) console.warn('[publish-draft] failed', error);
       setPhase('failed');
     }
   }, [api, queryClient, role, router, setRole]);
