@@ -1,6 +1,6 @@
 import { buttonLabelRecipe, buttonRecipe, cx, type ButtonIntent } from '@17suit/design-system';
-import type { PropsWithChildren } from 'react';
-import { Pressable, Text } from 'react-native';
+import type { PropsWithChildren, ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 type AppButtonVariant = 'primary' | 'success' | 'destructive' | 'warning' | 'info' | 'neutral';
 
@@ -12,6 +12,8 @@ export interface AppButtonProps extends PropsWithChildren {
   busy?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** Decorative mark before the label (e.g. a provider logo); hidden from screen readers. */
+  icon?: ReactNode;
 }
 
 export function AppButton({
@@ -22,6 +24,7 @@ export function AppButton({
   busy = false,
   accessibilityLabel,
   accessibilityHint,
+  icon,
 }: AppButtonProps) {
   const variantClasses: Record<AppButtonVariant, { container: string; label: string }> = {
     primary: {
@@ -66,9 +69,20 @@ export function AppButton({
         disabled,
       })}
     >
-      <Text className={cx(buttonLabelRecipe({ intent: colors.label as ButtonIntent }))}>
-        {children}
-      </Text>
+      {icon ? (
+        <View className="flex-row items-center justify-center gap-2">
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {icon}
+          </View>
+          <Text className={cx(buttonLabelRecipe({ intent: colors.label as ButtonIntent }))}>
+            {children}
+          </Text>
+        </View>
+      ) : (
+        <Text className={cx(buttonLabelRecipe({ intent: colors.label as ButtonIntent }))}>
+          {children}
+        </Text>
+      )}
     </Pressable>
   );
 }
