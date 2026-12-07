@@ -6,6 +6,7 @@ import { isFakeAuthEnabled } from '@/lib/fake-auth';
 export const PUBLIC_AUTH_BRIDGE_ROUTES = [
   '/',
   '/start',
+  '/search',
   '/c/(.*)',
   '/sign-in(.*)',
   '/sign-up(.*)',

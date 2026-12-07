@@ -4,6 +4,7 @@ import { loadEnv } from '@17suit/core';
 import type { ApiSchema } from '@17suit/core/api-types';
 
 export type PublicVenue = ApiSchema<'PublicVenueResponseDto'>;
+export type PublicVenueSummary = ApiSchema<'PublicVenueSummaryDto'>;
 export type PublicVenueAvailability = ApiSchema<'PublicVenueAvailabilityResponseDto'>;
 export type PublicReservation = ApiSchema<'PublicReservationResponseDto'>;
 export type CreatePublicReservationInput = ApiSchema<'CreatePublicReservationDto'>;
@@ -30,6 +31,16 @@ async function getPublic<T>(
     throw new Error(`Public venue request failed (${response.status})`);
   }
   return (await response.json()) as T;
+}
+
+/**
+ * Public directory (published venues, capped by the server). Cached for a minute: the
+ * list changes only when an owner publishes, and the page is hit by anonymous traffic.
+ */
+export async function fetchPublicVenues(query: string): Promise<PublicVenueSummary[]> {
+  const term = query.trim();
+  const path = term ? `venues?q=${encodeURIComponent(term)}` : 'venues';
+  return (await getPublic<PublicVenueSummary[]>(path, { next: { revalidate: 60 } })) ?? [];
 }
 
 export function fetchPublicVenue(slug: string): Promise<PublicVenue | null> {
