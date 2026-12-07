@@ -6,8 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 vi.mock('@17suit/module-seven-reservations-club/client', async (importActual) => ({
   ...(await importActual<object>()),
-  useCurrentUserRoleQuery: () => ({ role: 'OWNER', isLoading: false }),
-  useRoleGate: vi.fn(),
 }));
 
 const reservationsQuery = vi.hoisted(() => vi.fn());

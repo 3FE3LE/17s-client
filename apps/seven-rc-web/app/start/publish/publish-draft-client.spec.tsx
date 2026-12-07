@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
-  setRole: vi.fn(),
   invalidate: vi.fn(),
   api: {
     createVenue: vi.fn(),
@@ -19,9 +18,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
-}));
-vi.mock('@17suit/module-seven-reservations-club/client', () => ({
-  useSetCurrentUserRoleMutation: () => ({ mutateAsync: mocks.setRole }),
 }));
 vi.mock('@/lib/owner-queries', () => ({ useOwnerApi: () => mocks.api }));
 
@@ -47,7 +43,6 @@ function stored() {
 beforeEach(() => {
   window.localStorage.clear();
   vi.clearAllMocks();
-  mocks.setRole.mockResolvedValue({ id: 'u1', role: 'OWNER' });
   mocks.invalidate.mockResolvedValue(undefined);
   mocks.api.createVenue.mockResolvedValue({ id: 'venue-1' });
   mocks.api.createPitchForVenue.mockResolvedValue({ id: 'pitch-1' });
@@ -57,12 +52,11 @@ beforeEach(() => {
 });
 
 describe('PublishDraftClient', () => {
-  it('sets the owner role, publishes the draft, clears it and opens the panel', async () => {
+  it('publishes the draft for any account, clears it and opens the panel', async () => {
     window.localStorage.setItem(OWNER_DRAFT_STORAGE_KEY, JSON.stringify(DRAFT));
-    render(<PublishDraftClient initialRole={null} />);
+    render(<PublishDraftClient />);
 
     await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/owner'));
-    expect(mocks.setRole).toHaveBeenCalledWith('OWNER');
     expect(mocks.api.createVenue).toHaveBeenCalledTimes(1);
     expect(mocks.api.updateVenueSettings).toHaveBeenCalledWith('venue-1', {
       slug: 'canchas-el-golazo',
@@ -71,18 +65,10 @@ describe('PublishDraftClient', () => {
     expect(stored()).toBeNull();
   });
 
-  it('keeps the owner role untouched when the account already has it', async () => {
-    window.localStorage.setItem(OWNER_DRAFT_STORAGE_KEY, JSON.stringify(DRAFT));
-    render(<PublishDraftClient initialRole="OWNER" />);
-
-    await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/owner'));
-    expect(mocks.setRole).not.toHaveBeenCalled();
-  });
-
   it('on failure keeps what was created, and "try again" resumes without a second venue', async () => {
     window.localStorage.setItem(OWNER_DRAFT_STORAGE_KEY, JSON.stringify(DRAFT));
     mocks.api.configurePitchSlots.mockRejectedValueOnce(new Error('network'));
-    render(<PublishDraftClient initialRole="OWNER" />);
+    render(<PublishDraftClient />);
 
     expect(
       await screen.findByText(
@@ -97,26 +83,21 @@ describe('PublishDraftClient', () => {
     expect(mocks.api.createPitchForVenue).toHaveBeenCalledTimes(1);
   });
 
-  it('asks a player account before turning it into an owner', async () => {
+  it('never asks to switch the account to owner first', async () => {
     window.localStorage.setItem(OWNER_DRAFT_STORAGE_KEY, JSON.stringify(DRAFT));
-    render(<PublishDraftClient initialRole="PLAYER" />);
+    render(<PublishDraftClient />);
 
-    expect(screen.getByRole('heading', { name: 'Tu cuenta está como jugador' })).toBeTruthy();
-    expect(mocks.api.createVenue).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Usarla como dueño y publicar' }));
-    await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/owner'));
-    expect(mocks.setRole).toHaveBeenCalledWith('OWNER');
+    expect(screen.queryByRole('heading', { name: 'Tu cuenta está como jugador' })).toBeNull();
+    await vi.waitFor(() => expect(mocks.api.createVenue).toHaveBeenCalledTimes(1));
   });
 
   it('without a draft offers to start one and creates nothing', async () => {
-    render(<PublishDraftClient initialRole={null} />);
+    render(<PublishDraftClient />);
 
     expect(await screen.findByText('No hay ningún complejo esperando a publicarse.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Publicar un complejo' }).getAttribute('href')).toBe(
       '/start',
     );
-    expect(mocks.setRole).not.toHaveBeenCalled();
     expect(mocks.api.createVenue).not.toHaveBeenCalled();
   });
 });

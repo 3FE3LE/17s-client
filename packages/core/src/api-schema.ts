@@ -51,8 +51,9 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Select onboarding role
-     * @description Sets the authenticated user role to OWNER or PLAYER. Operation is idempotent and role can be changed in Phase 1.
+     * Select onboarding role (deprecated)
+     * @deprecated
+     * @description Deprecated: 7RC no longer uses roles; one account books and manages venues (venue ownership guards management). Kept for older clients; the stored role is ignored by authorization and the endpoint will be removed.
      */
     post: operations['OnboardingController_setRole'];
     delete?: never;
@@ -85,10 +86,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Search venues (PLAYER) */
+    /** Search venues */
     get: operations['SevenReservationsClubController_listVenues'];
     put?: never;
-    /** Create venue (OWNER) */
+    /** Create venue */
     post: operations['SevenReservationsClubController_createVenue'];
     delete?: never;
     options?: never;
@@ -103,7 +104,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List owner venues (OWNER) */
+    /** List owner venues */
     get: operations['SevenReservationsClubController_getMyVenues'];
     put?: never;
     post?: never;
@@ -126,7 +127,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Update venue profile, public page and booking rules (OWNER) */
+    /** Update venue profile, public page and booking rules */
     patch: operations['SevenReservationsClubController_updateVenueSettings'];
     trace?: never;
   };
@@ -137,10 +138,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List pitches for venue (PLAYER) */
+    /** List pitches for venue */
     get: operations['SevenReservationsClubController_listPublicPitchesForVenue'];
     put?: never;
-    /** Create pitch for a specific venue (OWNER) */
+    /** Create pitch for a specific venue */
     post: operations['SevenReservationsClubController_createPitchForVenue'];
     delete?: never;
     options?: never;
@@ -157,7 +158,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Create pitch under venue (OWNER) */
+    /** Create pitch under venue */
     post: operations['SevenReservationsClubController_createPitch'];
     delete?: never;
     options?: never;
@@ -172,7 +173,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List pitches for owner venue (OWNER) */
+    /** List pitches for owner venue */
     get: operations['SevenReservationsClubController_listPitchesForVenue'];
     put?: never;
     post?: never;
@@ -190,7 +191,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Configure opening hours + slot duration (OWNER) */
+    /** Configure opening hours + slot duration */
     put: operations['SevenReservationsClubController_configurePitchSlots'];
     post?: never;
     delete?: never;
@@ -207,7 +208,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Set base price + peak/off-peak rules (OWNER) */
+    /** Set base price + peak/off-peak rules */
     put: operations['SevenReservationsClubController_configurePitchPricing'];
     post?: never;
     delete?: never;
@@ -223,7 +224,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** No-shows, late cancels and completed bookings of a customer by phone (OWNER) */
+    /** No-shows, late cancels and completed bookings of a customer by phone */
     get: operations['SevenReservationsClubController_getCustomerHistory'];
     put?: never;
     post?: never;
@@ -240,7 +241,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Phones with no-shows or late cancels at the venue, worst first (OWNER). Informational, no automatic sanction */
+    /** Phones with no-shows or late cancels at the venue, worst first (venue owner). Informational, no automatic sanction */
     get: operations['SevenReservationsClubController_listPhoneFlags'];
     put?: never;
     post?: never;
@@ -257,10 +258,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Phones barred from booking online (OWNER) */
+    /** Phones barred from booking online */
     get: operations['SevenReservationsClubController_listBlockedPhones'];
     put?: never;
-    /** Bar a phone from booking online at the venue (OWNER, idempotent) */
+    /** Bar a phone from booking online at the venue (venue owner, idempotent) */
     post: operations['SevenReservationsClubController_blockPhone'];
     delete?: never;
     options?: never;
@@ -278,7 +279,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** Unblock a phone (OWNER) */
+    /** Unblock a phone */
     delete: operations['SevenReservationsClubController_unblockPhone'];
     options?: never;
     head?: never;
@@ -293,7 +294,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Set per-pitch booking conditions; null fields inherit the venue (OWNER) */
+    /** Set per-pitch booking conditions; null fields inherit the venue */
     put: operations['SevenReservationsClubController_configurePitchPolicy'];
     post?: never;
     delete?: never;
@@ -310,7 +311,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Retire or reactivate a pitch: inactive pitches take no new bookings and leave public pages (OWNER) */
+    /** Retire or reactivate a pitch: inactive pitches take no new bookings and leave public pages */
     put: operations['SevenReservationsClubController_setPitchActive'];
     post?: never;
     delete?: never;
@@ -343,11 +344,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List my reservations (PLAYER) */
+    /** List my reservations */
     get: operations['SevenReservationsClubController_getMyReservations'];
     put?: never;
     /**
-     * Create reservation (PLAYER)
+     * Create reservation
      * @description Confirmed immediately when the venue requires no deposit; otherwise pending with a hold.
      */
     post: operations['SevenReservationsClubController_createReservation'];
@@ -383,7 +384,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel reservation (PLAYER owner) */
+    /** Cancel reservation (own reservation) */
     post: operations['SevenReservationsClubController_cancelReservation'];
     delete?: never;
     options?: never;
@@ -400,7 +401,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Complete confirmed reservation (OWNER) */
+    /** Complete confirmed reservation */
     post: operations['SevenReservationsClubController_completeReservation'];
     delete?: never;
     options?: never;
@@ -421,7 +422,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Confirm reservation (OWNER) */
+    /** Confirm reservation */
     patch: operations['SevenReservationsClubController_confirmReservation'];
     trace?: never;
   };
@@ -438,7 +439,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Reject reservation (OWNER) */
+    /** Reject reservation */
     patch: operations['SevenReservationsClubController_rejectReservation'];
     trace?: never;
   };
@@ -449,10 +450,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List reservations for venue by date range (OWNER) */
+    /** List reservations for venue by date range */
     get: operations['SevenReservationsClubController_listVenueReservations'];
     put?: never;
-    /** Register a walk-in / phone booking from the agenda (OWNER) */
+    /** Register a walk-in / phone booking from the agenda */
     post: operations['SevenReservationsClubController_createOwnerReservation'];
     delete?: never;
     options?: never;
@@ -467,7 +468,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Revenue, occupancy and peak-hours report per pitch for a date range (OWNER) */
+    /** Revenue, occupancy and peak-hours report per pitch for a date range */
     get: operations['SevenReservationsClubController_getVenueReport'];
     put?: never;
     post?: never;
@@ -486,7 +487,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Create a weekly fixed booking; occurrences that hit a block or another booking are skipped and reported (OWNER) */
+    /** Create a weekly fixed booking; occurrences that hit a block or another booking are skipped and reported */
     post: operations['SevenReservationsClubController_createRecurringReservation'];
     delete?: never;
     options?: never;
@@ -504,7 +505,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** Cancel the future occurrences of a weekly series; past ones are kept (OWNER) */
+    /** Cancel the future occurrences of a weekly series; past ones are kept */
     delete: operations['SevenReservationsClubController_cancelReservationSeries'];
     options?: never;
     head?: never;
@@ -520,7 +521,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Record a deposit, balance or refund received by the venue (OWNER) */
+    /** Record a deposit, balance or refund received by the venue */
     post: operations['SevenReservationsClubController_recordReservationPayment'];
     delete?: never;
     options?: never;
@@ -537,7 +538,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Check in a confirmed reservation: the customer arrived, no automatic no-show (OWNER) */
+    /** Check in a confirmed reservation: the customer arrived, no automatic no-show */
     post: operations['SevenReservationsClubController_checkInReservation'];
     delete?: never;
     options?: never;
@@ -554,7 +555,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Mark a confirmed reservation as no-show (OWNER) */
+    /** Mark a confirmed reservation as no-show */
     post: operations['SevenReservationsClubController_markNoShow'];
     delete?: never;
     options?: never;
@@ -571,7 +572,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel a reservation on behalf of the venue (OWNER, no window) */
+    /** Cancel a reservation on behalf of the venue (venue owner, no window) */
     post: operations['SevenReservationsClubController_cancelReservationByOwner'];
     delete?: never;
     options?: never;
@@ -586,10 +587,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List active blocks of a pitch (OWNER) */
+    /** List active blocks of a pitch */
     get: operations['SevenReservationsClubController_listPitchBlocks'];
     put?: never;
-    /** Block a time window on a pitch (OWNER) */
+    /** Block a time window on a pitch */
     post: operations['SevenReservationsClubController_createPitchBlock'];
     delete?: never;
     options?: never;
@@ -604,7 +605,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List active pitch blocks of a venue by date range (OWNER) */
+    /** List active pitch blocks of a venue by date range */
     get: operations['SevenReservationsClubController_listVenueBlocks'];
     put?: never;
     post?: never;
@@ -624,7 +625,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** Remove a pitch block (OWNER) */
+    /** Remove a pitch block */
     delete: operations['SevenReservationsClubController_deletePitchBlock'];
     options?: never;
     head?: never;
@@ -1726,13 +1727,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /** @enum {string} */
+    /**
+     * @description Deprecated: legacy 7RC role, ignored by authorization. Use GET /api/7rc/owner/venues to know whether the user manages venues.
+     * @enum {string}
+     */
     UserRole: 'OWNER' | 'PLAYER';
     UserProfileResponseDto: {
       /** Format: uuid */
       id: string;
       /** @example user_2abcXYZ */
       clerkUserId: string;
+      /**
+       * @deprecated
+       * @description Deprecated: legacy 7RC role, ignored by authorization. Use GET /api/7rc/owner/venues to know whether the user manages venues.
+       */
       role?: components['schemas']['UserRole'] | null;
       /** @example owner@17suit.com */
       email?: string | null;
@@ -3319,7 +3327,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3361,7 +3369,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role */
+      /** @description Requires authentication; venue ownership is checked per venue */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3399,7 +3407,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role */
+      /** @description Requires authentication; venue ownership is checked per venue */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3453,7 +3461,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3512,7 +3520,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3566,7 +3574,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3617,7 +3625,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3667,7 +3675,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3730,7 +3738,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3793,7 +3801,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3845,7 +3853,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3894,7 +3902,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3943,7 +3951,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4005,7 +4013,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4056,7 +4064,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4119,7 +4127,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4173,7 +4181,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4226,7 +4234,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4273,7 +4281,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4324,7 +4332,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4442,7 +4450,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role and reservation ownership */
+      /** @description Requires reservation ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4501,7 +4509,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4560,7 +4568,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4619,7 +4627,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4685,7 +4693,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4748,7 +4756,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4821,7 +4829,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4884,7 +4892,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4943,7 +4951,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5006,7 +5014,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5074,7 +5082,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5137,7 +5145,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5200,7 +5208,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5255,7 +5263,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5318,7 +5326,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5391,7 +5399,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -5443,7 +5451,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;

@@ -1,13 +1,8 @@
 'use client';
 
-import {
-  useCurrentUserRoleQuery,
-  useRoleGate,
-} from '@17suit/module-seven-reservations-club/client';
 import { useTranslation } from '@17suit/i18n/react';
 import { AppButton, AppFrame, AppInput } from '@17suit/ui';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -34,18 +29,6 @@ import {
 } from '@/lib/seven-rc-format';
 
 export default function OwnerReportsPage() {
-  const router = useRouter();
-  const { t } = useTranslation('owner');
-  const { role, isLoading } = useCurrentUserRoleQuery();
-  useRoleGate({ required: 'OWNER', router });
-
-  if (isLoading || role !== 'OWNER') {
-    return (
-      <AppFrame appName={t('reports.title')} subtitle={t('reports.loadingAccount')}>
-        <ListSkeleton rows={3} label={t('reports.loadingAccountLabel')} />
-      </AppFrame>
-    );
-  }
   return <ReportsWorkspace />;
 }
 

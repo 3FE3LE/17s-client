@@ -413,6 +413,7 @@ export const venue = {
       perSlot: '{{amount}} per slot',
       slotsSample: 'First slots',
       cta: 'Create account and publish',
+      ctaSignedIn: 'Publish venue',
       signIn: 'I already have an account',
       free: 'Free. 17Suit never charges your players.',
     },

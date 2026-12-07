@@ -3,13 +3,9 @@
 import { useTranslation } from '@17suit/i18n/react';
 import type { TranslateFn } from '@17suit/i18n';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  useCurrentUserRoleQuery,
-  useRoleGate,
-} from '@17suit/module-seven-reservations-club/client';
 import {
   AppBadge,
   AppButton,
@@ -103,12 +99,13 @@ function focusOnMount(node: HTMLElement | null) {
 }
 
 export default function OwnerPage() {
-  const router = useRouter();
   const { t } = useTranslation('owner');
-  const { role, isLoading } = useCurrentUserRoleQuery();
-  useRoleGate({ required: 'OWNER', router });
+  const venuesQuery = useOwnerVenuesQuery();
 
-  if (isLoading || role !== 'OWNER') {
+  // "My venues" with nothing to manage yet opens the setup wizard.
+  if (venuesQuery.isSuccess && venuesQuery.data.length === 0) redirect('/start');
+
+  if (venuesQuery.isPending) {
     return (
       <AppFrame appName={t('page.title')} subtitle={t('page.loadingAccount')}>
         <ListSkeleton rows={3} label={t('page.loadingAccountLabel')} />

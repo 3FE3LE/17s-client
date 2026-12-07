@@ -8,10 +8,6 @@ import { z } from 'zod';
 import { intInRange } from '@17suit/core';
 import { useTranslation } from '@17suit/i18n/react';
 import {
-  useCurrentUserRoleQuery,
-  useRoleGate,
-} from '@17suit/module-seven-reservations-club/client';
-import {
   AppBadge,
   AppButton,
   AppEmpty,
@@ -152,17 +148,6 @@ interface CompletedBooking {
 
 export default function PlayPage() {
   const { t } = useTranslation('play');
-  const router = useRouter();
-  const { role, isLoading } = useCurrentUserRoleQuery();
-  useRoleGate({ required: 'PLAYER', router });
-
-  if (isLoading || role !== 'PLAYER') {
-    return (
-      <AppFrame appName={t('common.appName')} subtitle={t('loading.accountSubtitle')}>
-        <ListSkeleton rows={3} label={t('loading.accountLabel')} />
-      </AppFrame>
-    );
-  }
 
   // useSearchParams needs a Suspense boundary so the shell can prerender.
   return (

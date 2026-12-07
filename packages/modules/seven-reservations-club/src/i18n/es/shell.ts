@@ -10,6 +10,11 @@ export const shell: CatalogShape<typeof en> = {
     suite: '17Suit',
     product: 'Seven Reservations Club',
   },
+  nav: {
+    label: 'Cuenta',
+    bookCourts: 'Reservar canchas',
+    myVenues: 'Mis complejos',
+  },
   footer: {
     productTagline: 'Reservas de canchas y agenda para complejos deportivos.',
     goToDashboard: 'Ir a mi panel',

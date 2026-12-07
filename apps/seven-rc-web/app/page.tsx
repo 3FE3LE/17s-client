@@ -1,10 +1,8 @@
 import { getServerAuth } from '@/lib/server-auth';
-import { getSevenReservationsClubPostAuthPath } from '@17suit/module-seven-reservations-club';
 import { CheckCircle2, buttonRecipe, cx, pageContainerRecipe } from '@17suit/ui';
 import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getCurrentUserRole } from '@/lib/current-user-role';
 import { getServerT } from '@/lib/i18n-server';
 
 type T = Awaited<ReturnType<typeof getServerT>>['t'];
@@ -83,10 +81,8 @@ export default async function HomePage() {
   const { t } = await getServerT('shell');
   const { userId } = await getServerAuth();
 
-  if (userId) {
-    const { role } = await getCurrentUserRole();
-    redirect(getSevenReservationsClubPostAuthPath(role));
-  }
+  // One account books and manages venues: the general view is booking; "My venues" is in the header.
+  if (userId) redirect('/play');
 
   return (
     <main className="relative min-h-screen overflow-clip bg-suit-landing-canvas text-text">
