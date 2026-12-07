@@ -64,7 +64,7 @@ export function themeToggleOptionRecipe({
   return cx(
     'items-center justify-center rounded-full px-sm py-xs',
     platform === 'web' &&
-      'inline-flex cursor-pointer transition-colors duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-action-primary/30',
+      'inline-flex cursor-pointer transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-action-primary',
     selected ? 'bg-brand-secondary' : 'bg-transparent',
   );
 }

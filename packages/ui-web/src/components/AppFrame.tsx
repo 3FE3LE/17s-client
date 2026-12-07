@@ -33,7 +33,7 @@ export function AppFrame({
             type="button"
             onClick={onBack}
             aria-label="Volver"
-            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center self-start rounded-md border border-border-default bg-transparent text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/30"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center self-start rounded-md border border-border-default bg-transparent text-brand-dark"
           >
             <ArrowLeft size={18} aria-hidden="true" />
           </button>
