@@ -2,11 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { signUpSchema, type SignUpValues } from '@17suit/core';
 import { useSignUp } from '@clerk/clerk-expo';
 import { useTranslation } from '@17suit/i18n/react';
-import { AppButton, AppLinkAction, GapView } from '@17suit/ui-native';
+import { AppButton, AppDivider, AppLinkAction, GapView } from '@17suit/ui-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { FormError, FormField } from '../../components/form-field';
+import { GoogleAuthButton } from '../../components/google-auth-button';
 import { Screen } from '../../components/screen';
 import { authErrorText } from '../../lib/auth-errors';
 import { humanizeClerkError } from '../../lib/error-messages';
@@ -29,6 +30,8 @@ export default function SignUpScreen() {
 
       if (result.status === 'complete' && result.createdSessionId) {
         await setActive?.({ session: result.createdSessionId });
+        // The splash routes on: role onboarding, a pending booking or the owner draft.
+        router.replace('/');
         return;
       }
 
@@ -42,6 +45,10 @@ export default function SignUpScreen() {
   return (
     <Screen back={false} title={t('auth.createAccount')} subtitle={t('auth.signUp.subtitle')}>
       <GapView gap="sm">
+        <GoogleAuthButton onError={setFormError} />
+
+        <AppDivider />
+
         <Controller
           control={control}
           name="email"

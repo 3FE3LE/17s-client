@@ -128,6 +128,8 @@ export const mobile: CatalogShape<typeof en> = {
     themeA11y: 'Usar tema {{theme}}',
   },
   auth: {
+    google: 'Continuar con Google',
+    googleFailed: 'No pudimos continuar con Google. Inténtalo de nuevo.',
     email: 'Correo',
     emailPlaceholder: 'nombre@correo.com',
     password: 'Contraseña',
@@ -140,14 +142,12 @@ export const mobile: CatalogShape<typeof en> = {
     oauthProcessing: 'Completando el inicio de sesión…',
     signIn: {
       subtitle: 'Inicia sesión para administrar o reservar canchas',
-      google: 'Continuar con Google',
       submit: 'Iniciar sesión',
       submitting: 'Iniciando sesión…',
       forgot: '¿Olvidaste tu contraseña?',
       needsVerification:
         'No pudimos completar el inicio de sesión. Revisa tus datos e inténtalo de nuevo.',
       failed: 'No pudimos iniciar tu sesión. Inténtalo de nuevo.',
-      googleFailed: 'No pudimos iniciar sesión con Google. Inténtalo de nuevo.',
     },
     signUp: {
       subtitle: 'Crea tu cuenta para empezar',
