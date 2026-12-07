@@ -66,6 +66,7 @@ plugin, or an Expo SDK upgrade. JavaScript changes never need a rebuild. After c
 ```bash
 ./dev.sh seven-rc               # or: pnpm --filter @17suit/seven-rc-mobile run dev
 adb reverse tcp:8087 tcp:8087   # USB: the phone reaches Metro on localhost
+adb reverse tcp:4000 tcp:4000   # USB: ...and the API (the app derives it from the Metro host)
 ```
 
 Open **Seven Reservations Club** (the dev build, not Expo Go) and pick the server, or

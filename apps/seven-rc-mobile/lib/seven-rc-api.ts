@@ -29,9 +29,12 @@ function deriveLanApiBaseUrlFromExpoHost(): string | null {
     return null;
   }
   const host = hostUri.split(':')[0]?.trim();
-  if (!host || host === 'localhost' || host === '127.0.0.1') {
+  if (!host) {
     return null;
   }
+  // A loopback host means Metro is reached over USB (`adb reverse`), so the API must be too
+  // (`adb reverse tcp:4000 tcp:4000`). Skipping it put the emulator-only 10.0.2.2 first, and
+  // writes, which never fail over, timed out on a real phone.
   return `http://${host}:4000/api`;
 }
 
