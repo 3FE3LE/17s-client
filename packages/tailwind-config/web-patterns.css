@@ -86,3 +86,13 @@
   max-height: calc(1.8em * (1 - var(--app-hdr)));
   opacity: calc(1 - var(--app-hdr));
 }
+
+/* Visible keyboard focus for every interactive element (WCAG 2.4.7 / 2.4.11).
+ * Native elements and custom controls get one consistent ring; recipes no
+ * longer strip it. action-primary on the light surface is >= 3:1. */
+@layer base {
+  :where(a, button, summary, input, select, textarea, [tabindex], [role='button']):focus-visible {
+    outline: 2px solid var(--color-action-primary);
+    outline-offset: 2px;
+  }
+}

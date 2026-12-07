@@ -528,7 +528,7 @@ export function RowActions({
     >
       <summary
         aria-label={t('page.rowActions.label', { name: customerLabel(reservation, t) })}
-        className="flex min-h-11 cursor-pointer list-none items-center gap-xs rounded-[var(--radius-md)] border border-border-strong px-3 text-sm font-bold text-text hover:border-action-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/40 [&::-webkit-details-marker]:hidden"
+        className="flex min-h-11 cursor-pointer list-none items-center gap-xs rounded-[var(--radius-md)] border border-border-strong px-3 text-sm font-bold text-text hover:border-action-primary [&::-webkit-details-marker]:hidden"
       >
         {t('page.rowActions.title')}
         <svg
@@ -553,7 +553,7 @@ export function RowActions({
               type="button"
               onClick={(event) => choose(event, item.run)}
               className={cx(
-                'flex min-h-11 w-full cursor-pointer items-center rounded-[var(--radius-sm)] border-0 bg-transparent px-3 text-left text-md hover:bg-action-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/40',
+                'flex min-h-11 w-full cursor-pointer items-center rounded-[var(--radius-sm)] border-0 bg-transparent px-3 text-left text-md hover:bg-action-primary-soft',
                 item.destructive ? 'text-destructive' : 'text-text',
               )}
             >
