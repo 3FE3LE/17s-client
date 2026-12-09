@@ -41,27 +41,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/platform/onboarding/role': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Select onboarding role (deprecated)
-     * @deprecated
-     * @description Deprecated: 7RC no longer uses roles; one account books and manages venues (venue ownership guards management). Kept for older clients; the stored role is ignored by authorization and the endpoint will be removed.
-     */
-    post: operations['OnboardingController_setRole'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/integrations': {
     parameters: {
       query?: never;
@@ -1727,21 +1706,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /**
-     * @description Deprecated: legacy 7RC role, ignored by authorization. Use GET /api/7rc/owner/venues to know whether the user manages venues.
-     * @enum {string}
-     */
-    UserRole: 'OWNER' | 'PLAYER';
     UserProfileResponseDto: {
       /** Format: uuid */
       id: string;
       /** @example user_2abcXYZ */
       clerkUserId: string;
-      /**
-       * @deprecated
-       * @description Deprecated: legacy 7RC role, ignored by authorization. Use GET /api/7rc/owner/venues to know whether the user manages venues.
-       */
-      role?: components['schemas']['UserRole'] | null;
       /** @example owner@17suit.com */
       email?: string | null;
       /** @example Owner User */
@@ -1764,13 +1733,6 @@ export interface components {
       message: string;
       /** @example Forbidden */
       error: string;
-    };
-    SetRoleDto: {
-      /**
-       * @description Role selected by the authenticated user during onboarding
-       * @example OWNER
-       */
-      role: components['schemas']['UserRole'];
     };
     IntegrationStatusResponseDto: {
       /** @example payments */
@@ -2580,7 +2542,6 @@ export interface components {
       name?: string | null;
       email?: string | null;
       clerkUserId: string;
-      role?: components['schemas']['UserRole'] | null;
     };
     /** @enum {string} */
     ReservationPaymentKind: 'deposit' | 'balance' | 'refund';
@@ -3224,39 +3185,6 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Current user profile */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['UserProfileResponseDto'];
-        };
-      };
-      /** @description Missing or invalid auth context */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponseDto'];
-        };
-      };
-    };
-  };
-  OnboardingController_setRole: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['SetRoleDto'];
-      };
-    };
-    responses: {
-      /** @description Updated user profile with selected role */
       200: {
         headers: {
           [name: string]: unknown;

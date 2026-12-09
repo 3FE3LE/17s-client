@@ -23,8 +23,8 @@ describe('apiPath', () => {
 describe('contract types', () => {
   it('resolve response and request bodies from the generated schema', () => {
     expectTypeOf<ApiResponse<'/me', 'get'>>().toEqualTypeOf<ApiSchema<'UserProfileResponseDto'>>();
-    expectTypeOf<ApiRequestBody<'/platform/onboarding/role', 'post'>>().toEqualTypeOf<
-      ApiSchema<'SetRoleDto'>
+    expectTypeOf<ApiRequestBody<'/7rc/venues', 'post'>>().toEqualTypeOf<
+      ApiSchema<'CreateVenueDto'>
     >();
   });
 });

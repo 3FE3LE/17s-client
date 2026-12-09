@@ -1,5 +1,4 @@
 import { z } from 'zod';
-export * from './onboarding-role';
 export * from './sdk/seven-rc-api';
 export * from './calendar';
 export * from './owner-draft';
