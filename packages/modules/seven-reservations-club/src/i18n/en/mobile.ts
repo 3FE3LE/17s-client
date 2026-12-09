@@ -83,6 +83,7 @@ export const mobile = {
   },
   tabs: {
     home: 'Home',
+    myVenues: 'My venues',
     profile: 'Profile',
   },
   notFound: {

@@ -5,7 +5,6 @@ import {
   coAddressFromDraft,
 } from '@17suit/core';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCurrentUserRoleQuery } from '@17suit/module-seven-reservations-club/client';
 import { AppButton, AppInput, AppSelect, AppSkeleton, GapView } from '@17suit/ui-native';
 import { useRouter } from 'expo-router';
 import { useUser } from '@clerk/clerk-expo';
@@ -58,10 +57,6 @@ export default function CreateComplexScreen() {
   const errorText = (code?: string) =>
     code ? (code.includes(':') ? t(code) : t(`venueNew.errors.${code}`)) : null;
   const { user } = useUser();
-  const { role, isLoading } = useCurrentUserRoleQuery({
-    userId: user?.id,
-    enabled: Boolean(user?.id),
-  });
   const [submitError, setSubmitError] = useState<string | null>(null);
   const detectedTimezone = useMemo(() => detectLocalTimezone(), []);
   const timezoneOptions = useMemo(() => {
@@ -82,20 +77,10 @@ export default function CreateComplexScreen() {
     },
   });
 
-  if (isLoading || !user) {
+  if (!user) {
     return (
       <Screen title={t('venueNew.title')}>
         <AppSkeleton height={180} rounded="lg" />
-      </Screen>
-    );
-  }
-
-  if (role !== 'OWNER') {
-    return (
-      <Screen title={t('venueNew.title')} subtitle={t('venueNew.forbidden')}>
-        <GapView gap="md">
-          <AppButton onPress={() => router.replace('/home')}>{t('common.backHome')}</AppButton>
-        </GapView>
       </Screen>
     );
   }

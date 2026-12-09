@@ -85,6 +85,7 @@ export const mobile: CatalogShape<typeof en> = {
   },
   tabs: {
     home: 'Inicio',
+    myVenues: 'Mis complejos',
     profile: 'Perfil',
   },
   notFound: {

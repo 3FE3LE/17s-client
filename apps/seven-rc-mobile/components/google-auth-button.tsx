@@ -10,7 +10,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 /**
  * "Continue with Google" for sign-in and sign-up alike: Clerk signs in an existing account
- * or creates a new one. On success the splash (`/`) decides where to go (role onboarding,
+ * or creates a new one. On success the splash (`/`) decides where to go (home,
  * pending booking or owner draft).
  */
 export function GoogleAuthButton({ onError }: { onError: (message: string | null) => void }) {
