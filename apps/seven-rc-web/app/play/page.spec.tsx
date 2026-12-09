@@ -9,12 +9,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-// A legacy role read would return none: /play must not depend on it any more.
-vi.mock('@17suit/module-seven-reservations-club/client', () => ({
-  useCurrentUserRoleQuery: () => ({ role: null, isLoading: false }),
-  useRoleGate: vi.fn(),
-}));
-
 const venuesQuery = vi.hoisted(() => vi.fn());
 const query = (data: unknown) => ({
   data,
