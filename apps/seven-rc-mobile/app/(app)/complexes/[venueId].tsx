@@ -1,8 +1,5 @@
 import { useTranslation } from '@17suit/i18n/react';
-import {
-  sevenRcQueryKeys,
-  useCurrentUserRoleQuery,
-} from '@17suit/module-seven-reservations-club/client';
+import { sevenRcQueryKeys } from '@17suit/module-seven-reservations-club/client';
 import {
   AppAlert,
   AppButton,
@@ -44,8 +41,8 @@ function byStart(a: VenueReservation, b: VenueReservation) {
 }
 
 /**
- * Role gate. Owner-only queries mount in `OwnerVenueDetail`, so a player (or a
- * role still loading) never fires them and never sees a "not allowed" flash.
+ * Owner venue screen. Any account can own venues; the server returns 403/404 for a
+ * venue this account does not own.
  */
 export default function VenueDetailScreen() {
   const router = useRouter();
@@ -55,12 +52,8 @@ export default function VenueDetailScreen() {
     ? (params.venueId[0] ?? null)
     : (params.venueId ?? null);
   const { user } = useUser();
-  const { role, isLoading } = useCurrentUserRoleQuery({
-    userId: user?.id ?? null,
-    enabled: Boolean(user?.id),
-  });
 
-  if (isLoading || !user) {
+  if (!user) {
     return (
       <Screen title={t('common.venue')}>
         <GapView gap="sm">
@@ -72,7 +65,7 @@ export default function VenueDetailScreen() {
     );
   }
 
-  if (role !== 'OWNER' || !venueId) {
+  if (!venueId) {
     return (
       <Screen title={t('common.venue')} subtitle={t('venueOwner.ownersOnly')}>
         <GapView gap="md">

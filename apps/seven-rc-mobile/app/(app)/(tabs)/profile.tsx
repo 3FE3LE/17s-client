@@ -1,68 +1,19 @@
 import { useClerk, useUser } from '@clerk/clerk-expo';
 import { useTranslation } from '@17suit/i18n/react';
-import {
-  useCurrentUserRoleQuery,
-  useSetCurrentUserRoleMutation,
-} from '@17suit/module-seven-reservations-club/client';
-import {
-  AppBadge,
-  AppButton,
-  AppProfile,
-  GapView,
-  useAnimatedValue,
-  useAppTheme,
-} from '@17suit/ui-native';
-import { Alert, Animated, Platform, Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { AppProfile, GapView, useAnimatedValue, useAppTheme } from '@17suit/ui-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Screen } from '../../../components/screen';
 import { useQueryClient } from '@tanstack/react-query';
-import { humanizeError } from '../../../lib/error-messages';
-import { feedback } from '../../../lib/feedback';
 
 export default function ProfileScreen() {
   const { t } = useTranslation('mobile');
   const { signOut } = useClerk();
   const { user } = useUser();
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const { role } = useCurrentUserRoleQuery({ userId: user?.id, enabled: Boolean(user?.id) });
-  const setRoleMutation = useSetCurrentUserRoleMutation();
   const { mode, setMode, theme } = useAppTheme();
   const [selectorWidth, setSelectorWidth] = useState(0);
-
-  const roleBadgeLabel = role === 'OWNER' ? t('profile.badgeOwner') : t('profile.badgePlayer');
-  const nextRole = role === 'OWNER' ? 'PLAYER' : 'OWNER';
-  const nextRoleLabel = nextRole === 'OWNER' ? t('profile.nextOwner') : t('profile.nextPlayer');
-
-  const switchRole = async () => {
-    try {
-      await setRoleMutation.mutateAsync(nextRole);
-      feedback.success(
-        t('profile.switched'),
-        nextRole === 'OWNER' ? t('profile.nowOwner') : t('profile.nowPlayer'),
-      );
-      router.replace('/home');
-    } catch (error) {
-      feedback.error(t('profile.switchFailed'), humanizeError(error, t, 'save'));
-    }
-  };
-
-  const askSwitchRole = () => {
-    const title = t('profile.askTitle');
-    const message =
-      nextRole === 'OWNER' ? t('profile.askMessageOwner') : t('profile.askMessagePlayer');
-    if (Platform.OS === 'web') {
-      const confirmFn = (globalThis as { confirm?: (text: string) => boolean }).confirm;
-      if (confirmFn?.(`${title}\n\n${message}`)) void switchRole();
-      return;
-    }
-    Alert.alert(title, message, [
-      { text: t('common.back'), style: 'cancel' },
-      { text: t('profile.change'), onPress: () => void switchRole() },
-    ]);
-  };
 
   const options = [
     { key: 'system', label: t('profile.themeSystem'), icon: 'smartphone' },
@@ -95,24 +46,6 @@ export default function ProfileScreen() {
       showLanguageSelect
     >
       <GapView gap="md">
-        {role ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <View style={{ flexDirection: 'row' }}>
-              <AppBadge variant={role === 'OWNER' ? 'success' : 'info'}>{roleBadgeLabel}</AppBadge>
-            </View>
-            <AppButton
-              variant="neutral"
-              onPress={askSwitchRole}
-              disabled={setRoleMutation.isPending}
-              busy={setRoleMutation.isPending}
-              accessibilityLabel={t('profile.switchA11y', { mode: nextRoleLabel })}
-            >
-              {setRoleMutation.isPending
-                ? t('profile.switching')
-                : t('profile.switchButton', { mode: nextRoleLabel })}
-            </AppButton>
-          </View>
-        ) : null}
         <View
           style={{
             width: '100%',

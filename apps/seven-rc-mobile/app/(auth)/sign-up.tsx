@@ -30,7 +30,7 @@ export default function SignUpScreen() {
 
       if (result.status === 'complete' && result.createdSessionId) {
         await setActive?.({ session: result.createdSessionId });
-        // The splash routes on: role onboarding, a pending booking or the owner draft.
+        // The splash routes on: home, a pending booking or the owner draft.
         router.replace('/');
         return;
       }

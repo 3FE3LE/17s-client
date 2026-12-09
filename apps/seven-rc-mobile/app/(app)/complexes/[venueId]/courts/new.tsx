@@ -1,6 +1,5 @@
 import { applyServerFieldErrors } from '@17suit/core';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCurrentUserRoleQuery } from '@17suit/module-seven-reservations-club/client';
 import { AppButton, AppInput, AppSelect, AppSkeleton, GapView } from '@17suit/ui-native';
 import { useState } from 'react';
 import { useTranslation } from '@17suit/i18n/react';
@@ -66,10 +65,6 @@ export default function CreateCourtScreen() {
   const errorText = (code?: string) =>
     code ? (code.includes(':') ? t(code) : t(`courtNew.errors.${code}`)) : null;
   const { user } = useUser();
-  const { role, isLoading } = useCurrentUserRoleQuery({
-    userId: user?.id,
-    enabled: Boolean(user?.id),
-  });
   const [submitError, setSubmitError] = useState<string | null>(null);
   const params = useLocalSearchParams<{ venueId?: string | string[] }>();
   const venueId = Array.isArray(params.venueId)
@@ -88,7 +83,7 @@ export default function CreateCourtScreen() {
     },
   });
 
-  if (isLoading || !user) {
+  if (!user) {
     return (
       <Screen title={t('courtNew.title')}>
         <AppSkeleton height={220} rounded="lg" />
@@ -96,7 +91,7 @@ export default function CreateCourtScreen() {
     );
   }
 
-  if (role !== 'OWNER' || !venueId) {
+  if (!venueId) {
     return (
       <Screen title={t('courtNew.title')} subtitle={t('courtNew.forbidden')}>
         <GapView gap="md">

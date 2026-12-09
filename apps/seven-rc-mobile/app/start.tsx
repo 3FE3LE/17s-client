@@ -17,6 +17,7 @@ import {
   useAppTheme,
 } from '@17suit/ui-native';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useAuth } from '@clerk/clerk-expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -502,6 +503,7 @@ function PreviewStep({ subtitle, draft }: { subtitle: string; draft: OwnerDraft 
   const { t } = useTranslation('mobile');
   const { theme } = useAppTheme();
   const router = useRouter();
+  const { isSignedIn } = useAuth();
   const { venue, pitch, hours } = draft;
   if (!venue || !pitch || !hours) return null;
 
@@ -516,12 +518,21 @@ function PreviewStep({ subtitle, draft }: { subtitle: string; draft: OwnerDraft 
       title={tv('wizard.preview.title')}
       subtitle={subtitle}
       footer={
-        <>
-          <AppButton onPress={() => router.push('/sign-up')}>{tv('wizard.preview.cta')}</AppButton>
-          <AppButton variant="neutral" onPress={() => router.push('/sign-in')}>
-            {tv('wizard.preview.signIn')}
+        isSignedIn ? (
+          // Signed in ("My venues" with none yet): publish with this account.
+          <AppButton onPress={() => router.replace('/publish-draft')}>
+            {tv('wizard.preview.ctaSignedIn')}
           </AppButton>
-        </>
+        ) : (
+          <>
+            <AppButton onPress={() => router.push('/sign-up')}>
+              {tv('wizard.preview.cta')}
+            </AppButton>
+            <AppButton variant="neutral" onPress={() => router.push('/sign-in')}>
+              {tv('wizard.preview.signIn')}
+            </AppButton>
+          </>
+        )
       }
     >
       <GapView gap="md">

@@ -1,6 +1,5 @@
 import { applyServerFieldErrors, draftFromCoAddress, parseCoAddress } from '@17suit/core';
 import { useTranslation } from '@17suit/i18n/react';
-import { useCurrentUserRoleQuery } from '@17suit/module-seven-reservations-club/client';
 import {
   AppAlert,
   AppButton,
@@ -46,12 +45,8 @@ export default function EditVenueScreen() {
     ? (params.venueId[0] ?? null)
     : (params.venueId ?? null);
   const { user } = useUser();
-  const { role, isLoading } = useCurrentUserRoleQuery({
-    userId: user?.id ?? null,
-    enabled: Boolean(user?.id),
-  });
 
-  if (isLoading || !user) {
+  if (!user) {
     return (
       <Screen title={t('venueEdit.title')}>
         <AppSkeleton height={180} rounded="lg" />
@@ -59,7 +54,7 @@ export default function EditVenueScreen() {
     );
   }
 
-  if (role !== 'OWNER' || !venueId) {
+  if (!venueId) {
     return (
       <Screen title={t('venueEdit.title')} subtitle={t('venueEdit.forbidden')}>
         <GapView gap="md">

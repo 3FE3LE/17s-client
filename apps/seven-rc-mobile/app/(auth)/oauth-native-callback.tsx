@@ -8,8 +8,8 @@ export default function OAuthNativeCallback() {
   const rootNavigationState = useRootNavigationState();
   const isNavigationReady = Boolean(rootNavigationState?.key);
 
-  // After an OAuth native callback, hand off to the role gate (index.tsx)
-  // which routes to /role or /home depending on the current role. We just
+  // After an OAuth native callback, hand off to the splash (index.tsx), which
+  // routes to home, a pending booking or the owner draft. We just
   // need the root navigation tree to be mounted first, otherwise the
   // `router.replace` call throws.
   useReplaceOnceReady({ ready: isNavigationReady, href: '/' });
