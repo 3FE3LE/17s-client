@@ -5,6 +5,7 @@ import {
   createNotificationsApi,
   type AppNotification,
   type NotificationPreference,
+  type NotificationPreferenceState,
   type NotificationsApi,
 } from '@17suit/core/notifications';
 import {
@@ -63,6 +64,8 @@ export function useUpdatePreferences() {
 const OWNER_TYPES: ReadonlySet<AppNotification['type']> = new Set([
   'booking.new',
   'booking.cancelled_by_player',
+  'payee.change_scheduled',
+  'payee.change_applied',
 ]);
 
 export function notificationHref(notification: Pick<AppNotification, 'type'>): string {
@@ -78,18 +81,36 @@ export function notificationText(
   t: Translate,
   locale: string,
 ): { title: string; detail: string } {
-  const { venueName = '', pitchName = '', startAt, timezone } = notification.params;
+  const { venueName = '', pitchName = '', startAt, timezone, effectiveAt } = notification.params;
   const title = t(`notifications:types.${notification.type}`, { venueName });
-  if (!startAt || Number.isNaN(new Date(startAt).getTime())) {
+  if (notification.type.startsWith('payee.')) {
+    // Payment-details notices: when the change applies, in the venue's zone.
+    const when = validInstant(effectiveAt) ? formatWhen(effectiveAt, timezone, locale) : '';
+    return {
+      title,
+      detail: t(`notifications:payeeDetail.${notification.type.slice(6)}`, { when }),
+    };
+  }
+  if (!validInstant(startAt)) {
     return { title, detail: pitchName };
   }
+  return {
+    title,
+    detail: t('notifications:detail', { pitchName, when: formatWhen(startAt, timezone, locale) }),
+  };
+}
+
+function validInstant(value: string | undefined): value is string {
+  return Boolean(value) && !Number.isNaN(new Date(value as string).getTime());
+}
+
+function formatWhen(instant: string, timezone: string | undefined, locale: string): string {
   const zone = safeTimeZone(timezone);
-  const when = `${formatLongDate(dateKeyInTimeZone(startAt, zone), locale)} · ${formatTime(
-    startAt,
+  return `${formatLongDate(dateKeyInTimeZone(instant, zone), locale)} · ${formatTime(
+    instant,
     zone,
     locale,
   )}`;
-  return { title, detail: t('notifications:detail', { pitchName, when }) };
 }
 
-export type { AppNotification, NotificationPreference };
+export type { AppNotification, NotificationPreference, NotificationPreferenceState };

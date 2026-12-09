@@ -40,11 +40,37 @@ describe('notificationText', () => {
   });
 });
 
+describe('payment-details notices', () => {
+  it('say when the change applies, in the venue zone', () => {
+    const text = notificationText(
+      {
+        type: 'payee.change_scheduled',
+        params: {
+          venueName: 'Cancha La 70',
+          effectiveAt: '2026-12-12T15:00:00.000Z',
+          timezone: 'America/Bogota',
+          keyLast4: '4567',
+        },
+      },
+      tFor('es'),
+      'es',
+    );
+    expect(text.title).toBe('Cambian los datos de pago de Cancha La 70');
+    // 15:00 UTC is 10:00 a. m. in Bogota.
+    expect(text.detail).toMatch(/^Se aplican el sábado, 12 de diciembre · 10:00/);
+    expect(text.detail).not.toContain('4567');
+    expect(
+      notificationText({ type: 'payee.change_applied', params: {} }, tFor('en'), 'en').detail,
+    ).toBe('Players now see the new details.');
+  });
+});
+
 describe('notificationHref', () => {
   it('sends owner notices to /owner and player notices to /play', () => {
     expect(notificationHref({ type: 'booking.new' })).toBe('/owner');
     expect(notificationHref({ type: 'booking.cancelled_by_player' })).toBe('/owner');
     expect(notificationHref({ type: 'booking.confirmed' })).toBe('/play');
     expect(notificationHref({ type: 'booking.cancelled_by_venue' })).toBe('/play');
+    expect(notificationHref({ type: 'payee.change_scheduled' })).toBe('/owner');
   });
 });

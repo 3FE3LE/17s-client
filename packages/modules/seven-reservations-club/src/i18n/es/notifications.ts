@@ -25,13 +25,21 @@ export const notifications: CatalogShape<typeof en> = {
       rejected: '{{venueName}} rechazó tu reserva',
       cancelled_by_venue: '{{venueName}} canceló tu reserva',
     },
+    payee: {
+      change_scheduled: 'Cambian los datos de pago de {{venueName}}',
+      change_applied: 'Datos de pago nuevos activos en {{venueName}}',
+    },
   },
   detail: '{{pitchName}} · {{when}}',
+  payeeDetail: {
+    change_scheduled: 'Se aplican el {{when}}. ¿No fuiste tú? Revisa tus complejos ya.',
+    change_applied: 'Los jugadores ya ven los datos nuevos.',
+  },
   page: {
     title: 'Avisos',
-    preferencesTitle: 'Avisos en el celular',
+    preferencesTitle: 'Cómo te avisamos',
     preferencesHint:
-      'Elige qué te llega al celular como notificación push. Todo queda siempre en esta lista.',
+      'Elige qué te llega al celular (push) o al correo. Todo queda siempre en esta lista, y los avisos de seguridad siempre llegan por correo.',
     typeLabels: {
       booking: {
         new: 'Reservas nuevas en mis complejos',
@@ -40,12 +48,18 @@ export const notifications: CatalogShape<typeof en> = {
         rejected: 'Mi reserva fue rechazada',
         cancelled_by_venue: 'Un complejo cancela mi reserva',
       },
+      payee: {
+        change_scheduled: 'Cambio de datos de pago programado',
+        change_applied: 'Datos de pago nuevos activos',
+      },
     },
     channels: {
       push: 'Push',
+      email: 'Correo',
     },
     save: 'Guardar preferencias',
     saving: 'Guardando…',
+    locked: 'Siempre activo: aviso de seguridad',
     saved: 'Preferencias guardadas.',
     loadError: 'No pudimos cargar tus preferencias.',
   },
