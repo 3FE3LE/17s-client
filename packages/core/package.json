@@ -26,6 +26,12 @@
     },
     "./api-types": {
       "default": "./src/api-types.ts"
+    },
+    "./notifications": {
+      "default": "./src/notifications.ts"
+    },
+    "./notifications-query": {
+      "default": "./src/notifications-query.ts"
     }
   },
   "scripts": {
