@@ -41,6 +41,135 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List my notifications (newest first, 20 per page) */
+    get: operations['NotificationsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/unread-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count my unread notifications */
+    get: operations['NotificationsController_unreadCount'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/read-all': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark all my notifications as read */
+    post: operations['NotificationsController_readAll'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/push-tokens': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Register or refresh this device's Expo push token
+     * @description Call on sign-in and whenever the token changes. A token registered by another account moves to the caller. At most 10 devices per user; the least recently seen drops out.
+     */
+    put: operations['NotificationsController_registerPushToken'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/push-tokens/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove this device's push token (sign-out)
+     * @description Idempotent. URL-encode the token.
+     */
+    delete: operations['NotificationsController_unregisterPushToken'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/preferences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My channel preferences per notification type */
+    get: operations['NotificationsController_getPreferences'];
+    /**
+     * Change some of my channel preferences
+     * @description Only the listed type and channel pairs change. Returns every preference.
+     */
+    put: operations['NotificationsController_updatePreferences'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark one of my notifications as read */
+    post: operations['NotificationsController_read'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/integrations': {
     parameters: {
       query?: never;
@@ -1734,6 +1863,75 @@ export interface components {
       /** @example Forbidden */
       error: string;
     };
+    /** @enum {string} */
+    NotificationType:
+      | 'booking.new'
+      | 'booking.cancelled_by_player'
+      | 'booking.confirmed'
+      | 'booking.rejected'
+      | 'booking.cancelled_by_venue';
+    NotificationResponseDto: {
+      /** Format: uuid */
+      id: string;
+      type: components['schemas']['NotificationType'];
+      /**
+       * @description Values for the client's translation of `type` (for bookings: venueId, venueName, pitchName, startAt, timezone).
+       * @example {
+       *       "venueId": "7f0c2b8e-2a51-4a4e-9a0e-1f7d3b0d9c11",
+       *       "venueName": "Cancha La 70",
+       *       "pitchName": "Cancha 1",
+       *       "startAt": "2026-12-10T23:00:00.000Z",
+       *       "timezone": "America/Bogota"
+       *     }
+       */
+      params: {
+        [key: string]: string;
+      };
+      /** @example reservation */
+      entityType?: string | null;
+      entityId?: string | null;
+      /** Format: date-time */
+      readAt?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    NotificationPageResponseDto: {
+      items: components['schemas']['NotificationResponseDto'][];
+      /** @description Pass as `cursor` for the next page; null on the last page. */
+      nextCursor?: string | null;
+    };
+    UnreadCountResponseDto: {
+      /** @example 3 */
+      count: number;
+    };
+    /** @enum {string} */
+    PushPlatform: 'ios' | 'android';
+    /**
+     * @description Language of the push text shown on this device.
+     * @enum {string}
+     */
+    PushLocale: 'en' | 'es';
+    RegisterPushTokenDto: {
+      /** @example ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx] */
+      token: string;
+      platform: components['schemas']['PushPlatform'];
+      /** @description Language of the push text shown on this device. */
+      locale: components['schemas']['PushLocale'];
+    };
+    /** @enum {string} */
+    NotificationChannel: 'push';
+    NotificationPreferenceDto: {
+      type: components['schemas']['NotificationType'];
+      channel: components['schemas']['NotificationChannel'];
+      enabled: boolean;
+    };
+    NotificationPreferencesResponseDto: {
+      /** @description Every type and channel, with defaults filled in. */
+      preferences: components['schemas']['NotificationPreferenceDto'][];
+    };
+    UpdateNotificationPreferencesDto: {
+      preferences: components['schemas']['NotificationPreferenceDto'][];
+    };
     IntegrationStatusResponseDto: {
       /** @example payments */
       key: string;
@@ -3195,6 +3393,261 @@ export interface operations {
       };
       /** @description Missing or invalid auth context */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_list: {
+    parameters: {
+      query?: {
+        /** @description `nextCursor` of the previous page. */
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPageResponseDto'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_unreadCount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadCountResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_readAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_registerPushToken: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegisterPushTokenDto'];
+      };
+    };
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_unregisterPushToken: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_getPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPreferencesResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_updatePreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateNotificationPreferencesDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPreferencesResponseDto'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      404: {
         headers: {
           [name: string]: unknown;
         };

@@ -9,6 +9,7 @@ import { Amaranth, Arvo, Zilla_Slab } from 'next/font/google';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SevenRcClientProviders } from '@/components/seven-rc-client-providers';
+import { NotificationBell } from '@/components/notification-bell';
 import { SignOutControl } from '@/components/sign-out-control';
 import './globals.css';
 
@@ -84,6 +85,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <Link href="/owner" className={footerButton('secondary')}>
                       {t('nav.myVenues')}
                     </Link>
+                    <NotificationBell className={footerButton('secondary')} />
                     <SignOutControl className={footerButton('secondary')} />
                   </nav>
                 </header>
