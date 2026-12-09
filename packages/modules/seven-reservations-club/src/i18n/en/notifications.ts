@@ -23,13 +23,21 @@ export const notifications = {
       rejected: '{{venueName}} declined your booking',
       cancelled_by_venue: '{{venueName}} cancelled your booking',
     },
+    payee: {
+      change_scheduled: 'Payment details are changing at {{venueName}}',
+      change_applied: 'New payment details are active at {{venueName}}',
+    },
   },
   detail: '{{pitchName}} · {{when}}',
+  payeeDetail: {
+    change_scheduled: 'They apply on {{when}}. Not you? Review your venues now.',
+    change_applied: 'Players now see the new details.',
+  },
   page: {
     title: 'Notifications',
-    preferencesTitle: 'Phone notifications',
+    preferencesTitle: 'How we notify you',
     preferencesHint:
-      'Choose what reaches your phone as a push notification. Everything always stays in this list.',
+      'Choose what reaches your phone (push) or your inbox (email). Everything always stays in this list, and security notices always go out by email.',
     typeLabels: {
       booking: {
         new: 'New bookings at my venues',
@@ -38,12 +46,18 @@ export const notifications = {
         rejected: 'My booking is declined',
         cancelled_by_venue: 'A venue cancels my booking',
       },
+      payee: {
+        change_scheduled: 'Payment details change scheduled',
+        change_applied: 'New payment details active',
+      },
     },
     channels: {
       push: 'Push',
+      email: 'Email',
     },
     save: 'Save preferences',
     saving: 'Saving…',
+    locked: 'Always on: security notice',
     saved: 'Preferences saved.',
     loadError: 'Could not load your preferences.',
   },

@@ -8,7 +8,10 @@ import type { ApiSchema } from './api-types';
 export type AppNotification = ApiSchema<'NotificationResponseDto'>;
 export type NotificationType = AppNotification['type'];
 export type NotificationPage = ApiSchema<'NotificationPageResponseDto'>;
+/** A change sent to the server. */
 export type NotificationPreference = ApiSchema<'NotificationPreferenceDto'>;
+/** A preference as the server reports it; `locked` ones are security notices, always on. */
+export type NotificationPreferenceState = ApiSchema<'NotificationPreferenceStateDto'>;
 export type NotificationChannel = NotificationPreference['channel'];
 export type RegisterPushTokenInput = ApiSchema<'RegisterPushTokenDto'>;
 
@@ -17,8 +20,8 @@ export interface NotificationsApi {
   unreadCount(): Promise<number>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;
-  preferences(): Promise<NotificationPreference[]>;
-  updatePreferences(changes: NotificationPreference[]): Promise<NotificationPreference[]>;
+  preferences(): Promise<NotificationPreferenceState[]>;
+  updatePreferences(changes: NotificationPreference[]): Promise<NotificationPreferenceState[]>;
   registerPushToken(input: RegisterPushTokenInput): Promise<void>;
   unregisterPushToken(token: string): Promise<void>;
 }
@@ -42,14 +45,14 @@ export function createNotificationsApi(client: ApiClient): NotificationsApi {
       client.request<void>('/notifications/read-all', { ...noStore, method: 'POST' }),
     preferences: async () =>
       (
-        await client.request<{ preferences: NotificationPreference[] }>(
+        await client.request<{ preferences: NotificationPreferenceState[] }>(
           '/notifications/preferences',
           noStore,
         )
       ).preferences,
     updatePreferences: async (changes) =>
       (
-        await client.request<{ preferences: NotificationPreference[] }>(
+        await client.request<{ preferences: NotificationPreferenceState[] }>(
           '/notifications/preferences',
           { ...noStore, method: 'PUT', body: JSON.stringify({ preferences: changes }) },
         )

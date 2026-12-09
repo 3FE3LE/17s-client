@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const update = vi.hoisted(() => vi.fn());
 const PREFERENCES = [
-  { type: 'booking.new', channel: 'push', enabled: true },
-  { type: 'booking.confirmed', channel: 'push', enabled: false },
+  { type: 'booking.new', channel: 'push', enabled: true, locked: false },
+  { type: 'booking.confirmed', channel: 'push', enabled: false, locked: false },
+  { type: 'payee.change_scheduled', channel: 'email', enabled: true, locked: true },
 ];
 vi.mock('@/lib/notifications', () => ({
   usePreferences: () => ({ data: PREFERENCES, isPending: false, isError: false }),
@@ -21,6 +22,18 @@ beforeEach(() => {
 });
 
 describe('NotificationPreferencesForm', () => {
+  it('shows security email checked and locked, and never sends it', async () => {
+    render(<NotificationPreferencesForm />);
+    const locked = screen.getByRole('checkbox', { name: /Cambio de datos de pago programado/ });
+    expect((locked as HTMLInputElement).checked).toBe(true);
+    expect((locked as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText('Siempre activo: aviso de seguridad')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar preferencias' }));
+    const [changes] = update.mock.calls[0] as [Array<{ type: string }>];
+    expect(changes.map((change) => change.type)).toEqual(['booking.new', 'booking.confirmed']);
+  });
+
   it('saves the switches and confirms only after the request resolves', async () => {
     render(<NotificationPreferencesForm />);
     const newBookings = screen.getByRole('checkbox', { name: /Reservas nuevas en mis complejos/ });

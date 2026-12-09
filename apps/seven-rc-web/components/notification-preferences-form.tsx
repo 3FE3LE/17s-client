@@ -11,6 +11,7 @@ import {
   usePreferences,
   useUpdatePreferences,
   type NotificationPreference,
+  type NotificationPreferenceState,
 } from '@/lib/notifications';
 
 const preferencesSchema = z.object({
@@ -24,7 +25,10 @@ const preferencesSchema = z.object({
 });
 type PreferencesValues = z.infer<typeof preferencesSchema>;
 
-/** One switch per notice type and channel; the in-app list is always on. */
+/**
+ * One switch per notice type and channel; the in-app list is always on.
+ * Locked pairs (security email) are shown checked and disabled, and never sent.
+ */
 export function NotificationPreferencesForm() {
   const { t } = useTranslation('notifications');
   const query = usePreferences();
@@ -35,21 +39,35 @@ export function NotificationPreferencesForm() {
 }
 
 /** Mounted with loaded data, so the defaults need no syncing effect. */
-function PreferencesForm({ preferences }: { preferences: NotificationPreference[] }) {
+function PreferencesForm({ preferences }: { preferences: NotificationPreferenceState[] }) {
   const { t } = useTranslation('notifications');
   const mutation = useUpdatePreferences();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<PreferencesValues>({
     resolver: zodResolver(preferencesSchema),
-    defaultValues: { preferences },
+    defaultValues: {
+      preferences: preferences.map(({ type, channel, enabled }) => ({ type, channel, enabled })),
+    },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
     setNotice(null);
     try {
-      await mutation.mutateAsync(values.preferences as NotificationPreference[]);
+      // Disabled (locked) inputs submit no value; send only what the user can change.
+      const changes = preferences.flatMap((preference, index): NotificationPreference[] =>
+        preference.locked
+          ? []
+          : [
+              {
+                type: preference.type,
+                channel: preference.channel,
+                enabled: values.preferences[index]?.enabled ?? preference.enabled,
+              },
+            ],
+      );
+      await mutation.mutateAsync(changes);
       setNotice(t('page.saved'));
     } catch {
       setError(t('panel.error'));
@@ -71,7 +89,7 @@ function PreferencesForm({ preferences }: { preferences: NotificationPreference[
         {t('page.preferencesHint')}
       </p>
       <fieldset className="m-0 grid gap-xs border-0 p-0">
-        <legend className="sr-only">{t('page.channels.push')}</legend>
+        <legend className="sr-only">{t('page.preferencesTitle')}</legend>
         {preferences.map((preference, index) => (
           <label
             key={`${preference.type}:${preference.channel}`}
@@ -80,11 +98,16 @@ function PreferencesForm({ preferences }: { preferences: NotificationPreference[
             <input
               type="checkbox"
               className="h-[18px] w-[18px]"
-              {...register(`preferences.${index}.enabled`)}
+              {...(preference.locked
+                ? { checked: true, disabled: true, readOnly: true }
+                : register(`preferences.${index}.enabled`))}
             />
             <span>
               {t(`page.typeLabels.${preference.type}`)}
               <span className="text-muted"> · {t(`page.channels.${preference.channel}`)}</span>
+              {preference.locked ? (
+                <span className="block text-sm leading-[18px] text-muted">{t('page.locked')}</span>
+              ) : null}
             </span>
           </label>
         ))}

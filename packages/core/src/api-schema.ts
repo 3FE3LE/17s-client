@@ -1869,7 +1869,9 @@ export interface components {
       | 'booking.cancelled_by_player'
       | 'booking.confirmed'
       | 'booking.rejected'
-      | 'booking.cancelled_by_venue';
+      | 'booking.cancelled_by_venue'
+      | 'payee.change_scheduled'
+      | 'payee.change_applied';
     NotificationResponseDto: {
       /** Format: uuid */
       id: string;
@@ -1919,15 +1921,22 @@ export interface components {
       locale: components['schemas']['PushLocale'];
     };
     /** @enum {string} */
-    NotificationChannel: 'push';
+    NotificationChannel: 'push' | 'email';
+    NotificationPreferenceStateDto: {
+      type: components['schemas']['NotificationType'];
+      channel: components['schemas']['NotificationChannel'];
+      enabled: boolean;
+      /** @description Security notice: always on for this channel; show it but do not let the user change it. */
+      locked: boolean;
+    };
+    NotificationPreferencesResponseDto: {
+      /** @description Every channel each type is sent on, with defaults filled in. Pairs a type is never sent on are absent. */
+      preferences: components['schemas']['NotificationPreferenceStateDto'][];
+    };
     NotificationPreferenceDto: {
       type: components['schemas']['NotificationType'];
       channel: components['schemas']['NotificationChannel'];
       enabled: boolean;
-    };
-    NotificationPreferencesResponseDto: {
-      /** @description Every type and channel, with defaults filled in. */
-      preferences: components['schemas']['NotificationPreferenceDto'][];
     };
     UpdateNotificationPreferencesDto: {
       preferences: components['schemas']['NotificationPreferenceDto'][];
