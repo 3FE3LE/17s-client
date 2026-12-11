@@ -20,6 +20,7 @@ import {
   type PitchWithPricing,
 } from '@/lib/owner-queries';
 import { describeError } from '@/lib/seven-rc-errors';
+import { venueTakesDeposits } from '@/lib/venue-trust';
 import { useTranslation } from '@17suit/i18n/react';
 
 /** Empty means "inherit the venue"; anything else must be an integer in range. */
@@ -118,6 +119,7 @@ export function PitchPolicyForm({
     | 'lateCancelDeposit'
     | 'noShowDeposit'
     | 'conditionsText'
+    | 'trustLevel'
   >;
   pitch: PitchWithPricing;
 }) {
@@ -127,6 +129,8 @@ export function PitchPolicyForm({
     label: t(POLICY_LABEL_KEY[value]),
   }));
   const mutation = useConfigurePitchPolicyMutation(pitch.id, venueId);
+  // A `new` venue cannot ask for deposits: the override is cleared on save.
+  const takesDeposits = venueTakesDeposits(venue.trustLevel);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { control, handleSubmit, setError } = useForm<PitchPolicyValues>({
@@ -151,7 +155,9 @@ export function PitchPolicyForm({
       setNotice(null);
       try {
         await mutation.mutateAsync({
-          depositPercent: parseOptionalInt(values.depositPercent, 0, 100) as number | null,
+          depositPercent: takesDeposits
+            ? (parseOptionalInt(values.depositPercent, 0, 100) as number | null)
+            : null,
           depositFromMinutes: parseOptionalInt(values.depositFromMinutes, 0, 1440) as number | null,
           holdMinutes: parseOptionalInt(values.holdMinutes, 5, 1440) as number | null,
           cancellationWindowHours: parseOptionalInt(values.cancellationWindowHours, 0, 168) as
@@ -208,6 +214,7 @@ export function PitchPolicyForm({
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder={inherited[field.key]}
+                disabled={field.key === 'depositPercent' && !takesDeposits}
                 errorMessage={
                   fieldState.error?.message
                     ? t(fieldState.error.message, { defaultValue: fieldState.error.message })
@@ -220,9 +227,11 @@ export function PitchPolicyForm({
                 }}
                 onBlur={input.onBlur}
                 hint={
-                  input.value.trim() === ''
-                    ? t('pitchPolicy.inheritedHint', { value: inherited[field.key] })
-                    : t('pitchPolicy.ownHint')
+                  field.key === 'depositPercent' && !takesDeposits
+                    ? t('settings.depositPercent.hintUnverified')
+                    : input.value.trim() === ''
+                      ? t('pitchPolicy.inheritedHint', { value: inherited[field.key] })
+                      : t('pitchPolicy.ownHint')
                 }
               />
             )}

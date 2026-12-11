@@ -27,6 +27,7 @@ const venue = {
   conditionsText: '',
   bookingHorizonDays: 30,
   maxActiveReservationsPerPhone: 3,
+  trustLevel: 'verified',
 } as unknown as OwnerVenue;
 
 async function replace(label: string, value: string) {
@@ -41,6 +42,18 @@ beforeEach(() => {
 });
 
 describe('VenueSettingsForm', () => {
+  it('locks the deposit of a new venue and never sends it', async () => {
+    render(<VenueSettingsForm venue={{ ...venue, trustLevel: 'new' }} />);
+    const deposit = screen.getByLabelText<HTMLInputElement>('Anticipo (% del precio)');
+    expect(deposit.disabled).toBe(true);
+    expect(screen.getByText(/Tu complejo es nuevo en 7RC/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar ajustes' }));
+    expect(await screen.findByText(/Guardaste los ajustes/)).toBeTruthy();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0]?.[0]).not.toHaveProperty('depositPercent');
+  });
+
   it('saves numeric fields as numbers', async () => {
     render(<VenueSettingsForm venue={venue} />);
     await replace('Anticipo (% del precio)', '50');

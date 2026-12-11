@@ -40,6 +40,8 @@ export const venue = {
   settings: {
     title: 'Venue settings',
     subtitle: 'Rules players see when booking at {{name}}.',
+    trustNew:
+      'Your venue is new on 7RC: it does not appear in search yet (share your link), takes no deposits and accepts up to {{cap}} upcoming online bookings.',
     contactPhone: {
       label: 'Contact phone or WhatsApp',
       placeholder: '+57 300 123 4567',
@@ -52,6 +54,8 @@ export const venue = {
     depositPercent: {
       hintZero: 'With 0 %, every booking is confirmed instantly, without going through you.',
       hintPending: 'The booking stays pending until you record the deposit or confirm it.',
+      hintUnverified:
+        'Deposits unlock once we verify your identity. Until then players pay at the venue.',
     },
     depositFromMinutes: {
       hint: 'The deposit is required only for bookings at least this long. 0 means every online booking needs it.',

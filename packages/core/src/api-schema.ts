@@ -2020,6 +2020,11 @@ export interface components {
     };
     /** @enum {string} */
     DepositPolicy: 'refund' | 'retain' | 'owner_decides';
+    /**
+     * @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings.
+     * @enum {string}
+     */
+    VenueTrustLevel: 'new' | 'identity_verified' | 'verified' | 'suspended';
     PitchReadinessResponseDto: {
       /** Format: uuid */
       pitchId: string;
@@ -2067,6 +2072,8 @@ export interface components {
       noShowDeposit: components['schemas']['DepositPolicy'];
       conditionsText?: string | null;
       bookingHorizonDays: number;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
       /** @description Moves up when deposit, hold, cancellation window or payment instructions change */
       policyVersion: number;
       /** @description Only on settings update: active upcoming reservations that keep the previous conditions (0 when no condition changed) */
@@ -2112,6 +2119,8 @@ export interface components {
       noShowDeposit: components['schemas']['DepositPolicy'];
       conditionsText?: string | null;
       bookingHorizonDays: number;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
       /** @description Moves up when deposit, hold, cancellation window or payment instructions change */
       policyVersion: number;
       /** @description Only on settings update: active upcoming reservations that keep the previous conditions (0 when no condition changed) */
@@ -3115,6 +3124,8 @@ export interface components {
       /** @description Send back on booking to detect changed conditions */
       policyVersion: number;
       bookingHorizonDays: number;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
       /**
        * @description Venue-local today
        * @example 2026-10-05
@@ -3175,6 +3186,8 @@ export interface components {
       timezone: string;
       contactPhone?: string | null;
       paymentInstructions?: string | null;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
     };
     PublicReservationPitchResponseDto: {
       name: string;

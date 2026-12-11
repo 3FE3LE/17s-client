@@ -64,6 +64,7 @@ function venueDto(): Venue {
     slug: VENUE_SLUG,
     name: 'Complejo E2E',
     address: 'Calle 1 # 2-3, Bogotá',
+    trustLevel: 'verified',
     timezone: TIME_ZONE,
     countryCode: 'CO',
     currency: 'COP',
@@ -147,6 +148,7 @@ function reservationDto(record: Stored): ReservationDto {
       timezone: TIME_ZONE,
       contactPhone: '+573001234567',
       paymentInstructions: 'Transfiere el anticipo a la cuenta del complejo.',
+      trustLevel: 'verified',
     },
     pitch: { name: PITCH.name, sportType: PITCH.sportType },
   };

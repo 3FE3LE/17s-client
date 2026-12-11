@@ -175,6 +175,8 @@ export const play: CatalogShape<typeof en> = {
     metaTitle: '{{name}} | Seven Reservations Club',
     metaDescription: 'Mira los horarios libres de {{name}} y reserva tu cancha.',
     contact: 'Contacto:',
+    trustNew: 'Nuevo en 7RC',
+    trustNewHint: 'Este complejo aún no está verificado. Reserva aquí y paga en el complejo.',
     conditionsChanged:
       'El complejo cambió sus condiciones mientras reservabas. Revísalas y confirma de nuevo.',
     conflict: 'Otra persona acaba de reservar ese horario. Actualizamos la lista: elige otro.',

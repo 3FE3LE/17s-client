@@ -173,6 +173,8 @@ export const play = {
     metaTitle: '{{name}} | Seven Reservations Club',
     metaDescription: 'See the free times at {{name}} and book your pitch.',
     contact: 'Contact:',
+    trustNew: 'New on 7RC',
+    trustNewHint: 'This venue has not been verified yet. Book here and pay at the venue.',
     conditionsChanged:
       'The venue changed its conditions while you were booking. Review them and confirm again.',
     conflict: 'Someone else just booked that time. We updated the list: pick another.',

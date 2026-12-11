@@ -87,6 +87,22 @@ describe('public venue page /c/[slug]', () => {
     expect(html).toContain('Reservar');
   });
 
+  it('marks a new venue as unverified and only then', async () => {
+    const render = async () =>
+      renderToStaticMarkup(
+        await PublicVenuePage({
+          params: Promise.resolve({ slug: 'cancha-la-70' }),
+          searchParams: Promise.resolve({}),
+        }),
+      );
+    expect(await render()).not.toContain('Nuevo en 7RC');
+
+    vi.mocked(fetchPublicVenue).mockResolvedValue({ ...venue, trustLevel: 'new' } as never);
+    const html = await render();
+    expect(html).toContain('Nuevo en 7RC');
+    expect(html).toContain('Este complejo aún no está verificado');
+  });
+
   it('falls back to today for an invalid date instead of failing', async () => {
     await PublicVenuePage({
       params: Promise.resolve({ slug: 'cancha-la-70' }),

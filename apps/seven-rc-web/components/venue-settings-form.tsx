@@ -16,6 +16,7 @@ import {
 import { asDepositPolicy, DEPOSIT_POLICY_VALUES, type DepositPolicy } from '@/lib/deposit-policy';
 import { useUpdateVenueSettingsMutation, type OwnerVenue } from '@/lib/owner-queries';
 import { normalizePhone } from '@/lib/phone';
+import { NEW_VENUE_ONLINE_CAP, venueTakesDeposits } from '@/lib/venue-trust';
 import { describeError } from '@/lib/seven-rc-errors';
 import { useTranslation } from '@17suit/i18n/react';
 
@@ -87,6 +88,7 @@ function NumberField({
   max,
   step,
   hint,
+  disabled = false,
 }: {
   control: ReturnType<typeof useForm<SettingsValues>>['control'];
   name:
@@ -102,6 +104,7 @@ function NumberField({
   max: number;
   step: number;
   hint: string;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation('venue');
   return (
@@ -117,6 +120,7 @@ function NumberField({
           min={min}
           max={max}
           step={step}
+          disabled={disabled}
           errorMessage={
             fieldState.error?.message
               ? t(fieldState.error.message, { defaultValue: fieldState.error.message })
@@ -159,6 +163,8 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
     },
   });
   const depositValue = Number(watch('depositPercent').trim() || Number.NaN);
+  // A `new` venue cannot ask for deposits; the server rejects any value above 0.
+  const takesDeposits = venueTakesDeposits(venue.trustLevel);
 
   const onSubmit = handleSubmit(
     async (values) => {
@@ -169,7 +175,7 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
         const saved = await mutation.mutateAsync({
           ...(phone ? { contactPhone: phone } : {}),
           paymentInstructions: values.paymentInstructions.trim(),
-          depositPercent: Number(values.depositPercent),
+          ...(takesDeposits ? { depositPercent: Number(values.depositPercent) } : {}),
           depositFromMinutes: Number(values.depositFromMinutes),
           holdMinutes: Number(values.holdMinutes),
           checkInGraceMinutes: Number(values.checkInGraceMinutes),
@@ -211,6 +217,11 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
         <p className="m-0 max-w-[var(--container-measure)] text-sm leading-[18px] text-muted">
           {t('settings.subtitle', { name: venue.name })}
         </p>
+        {venue.trustLevel === 'new' ? (
+          <p className="m-0 max-w-[var(--container-measure)] rounded-[var(--radius-md)] border border-border bg-feedback-warning-soft px-3 py-2 text-sm leading-[18px] text-text">
+            {t('settings.trustNew', { cap: NEW_VENUE_ONLINE_CAP })}
+          </p>
+        ) : null}
       </div>
       <div className="grid gap-md md:grid-cols-2">
         <Controller
@@ -259,10 +270,13 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
           min={0}
           max={100}
           step={1}
+          disabled={!takesDeposits}
           hint={
-            depositValue === 0
-              ? t('settings.depositPercent.hintZero')
-              : t('settings.depositPercent.hintPending')
+            !takesDeposits
+              ? t('settings.depositPercent.hintUnverified')
+              : depositValue === 0
+                ? t('settings.depositPercent.hintZero')
+                : t('settings.depositPercent.hintPending')
           }
         />
         <NumberField

@@ -19,6 +19,7 @@ const VENUE = {
   lateCancelDeposit: 'retain',
   noShowDeposit: 'owner_decides',
   conditionsText: null,
+  trustLevel: 'verified',
 } as const;
 const PITCH = {
   id: 'p1',
@@ -65,6 +66,17 @@ describe('PitchPolicyForm', () => {
         lateCancelDeposit: null,
       }),
     );
+  });
+
+  it('locks the deposit of a new venue and clears its override on save', async () => {
+    const user = userEvent.setup();
+    render(<PitchPolicyForm venueId="v1" venue={{ ...VENUE, trustLevel: 'new' }} pitch={PITCH} />);
+    const deposit = screen.getByLabelText<HTMLInputElement>('Anticipo (% del precio)');
+    expect(deposit.disabled).toBe(true);
+    expect(screen.getByText(/El anticipo se activa cuando verifiquemos tu identidad/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Guardar condiciones' }));
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ depositPercent: null }));
   });
 });
 

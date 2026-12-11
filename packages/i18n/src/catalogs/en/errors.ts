@@ -50,6 +50,10 @@ export const errors = {
   untilBeforeFirst: 'The end date is before the first booking date.',
   blockOverlapsReservations:
     'That block overlaps active reservations. Cancel them first or change the time.',
+  depositRequiresVerification:
+    'Deposits unlock once we verify your identity. Set the deposit to 0 for now.',
+  venueBookingCapReached:
+    'This venue is not taking more online bookings for now. Contact the venue to book.',
   policyChanged:
     'The venue changed its conditions while you were booking. Review them and try again.',
   phoneBlocked: 'That phone cannot book online at this venue. Contact the venue.',
