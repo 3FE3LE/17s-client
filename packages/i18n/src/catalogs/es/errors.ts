@@ -55,6 +55,10 @@ export const errors: CatalogShape<typeof en> = {
   untilBeforeFirst: 'La fecha final es anterior a la primera fecha de la reserva.',
   blockOverlapsReservations:
     'Ese bloqueo se cruza con reservas activas. Cancélalas primero o cambia el horario.',
+  depositRequiresVerification:
+    'El anticipo se activa cuando verifiquemos tu identidad. Por ahora déjalo en 0.',
+  venueBookingCapReached:
+    'Este complejo no recibe más reservas online por ahora. Contáctalo para reservar.',
   policyChanged:
     'El complejo cambió sus condiciones mientras reservabas. Revísalas e inténtalo de nuevo.',
   phoneBlocked: 'Ese teléfono no puede reservar en línea en este complejo. Contacta al complejo.',

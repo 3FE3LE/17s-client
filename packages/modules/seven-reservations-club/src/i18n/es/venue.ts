@@ -43,6 +43,8 @@ export const venue: CatalogShape<typeof en> = {
   settings: {
     title: 'Ajustes del complejo',
     subtitle: 'Reglas que ven los jugadores al reservar en {{name}}.',
+    trustNew:
+      'Tu complejo es nuevo en 7RC: todavía no aparece en la búsqueda (comparte tu enlace), no cobra anticipo y acepta hasta {{cap}} reservas online próximas.',
     contactPhone: {
       label: 'Teléfono o WhatsApp de contacto',
       placeholder: '+57 300 123 4567',
@@ -55,6 +57,8 @@ export const venue: CatalogShape<typeof en> = {
     depositPercent: {
       hintZero: 'Con 0 %, cada reserva se confirma al instante, sin pasar por ti.',
       hintPending: 'La reserva queda pendiente hasta que registres el anticipo o la confirmes.',
+      hintUnverified:
+        'El anticipo se activa cuando verifiquemos tu identidad. Mientras tanto, los jugadores pagan en el complejo.',
     },
     depositFromMinutes: {
       hint: 'El anticipo solo se exige en reservas de al menos esta duración. 0 significa que toda reserva en línea lo requiere.',
