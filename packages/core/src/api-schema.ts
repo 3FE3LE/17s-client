@@ -2761,6 +2761,13 @@ export interface components {
       /** Format: date-time */
       cancelledAt?: string | null;
     };
+    PublicPayeeResponseDto: {
+      method: components['schemas']['VenuePayeeMethod'];
+      /** @example @canchala70 */
+      key: string;
+      /** @description Players check this name in Bre-B or their bank before paying */
+      holderName: string;
+    };
     ReservationWithVenuePitchResponseDto: {
       /** Format: uuid */
       id: string;
@@ -2821,7 +2828,10 @@ export interface components {
       /** Format: date-time */
       cancelledAt?: string | null;
       pitch: components['schemas']['PitchResponseDto'];
+      /** @description Venue as the owner configured it for the owner; for players, deposit and payment details follow the trust and payee rules */
       venue: components['schemas']['VenueResponseDto'];
+      /** @description Where to send the deposit; null when the venue takes no deposits */
+      payee?: components['schemas']['PublicPayeeResponseDto'] | null;
     };
     ReservationOwnerUserResponseDto: {
       /** Format: uuid */
@@ -3145,13 +3155,6 @@ export interface components {
       pitchCount: number;
       /** @description Lowest base price per slot (minor units) among priced pitches */
       fromPriceMinor?: number | null;
-    };
-    PublicPayeeResponseDto: {
-      method: components['schemas']['VenuePayeeMethod'];
-      /** @example @canchala70 */
-      key: string;
-      /** @description Players check this name in Bre-B or their bank before paying */
-      holderName: string;
     };
     PublicPitchResponseDto: {
       /** Format: uuid */
