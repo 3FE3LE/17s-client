@@ -37,6 +37,40 @@ export const venue = {
     holdMinutes: 'Use between 5 and 1440 minutes (24 h).',
     cancellationWindowHours: 'Use between 0 and 168 hours (7 days).',
   },
+  ownerIdentity: {
+    title: 'Verify your identity',
+    intro:
+      'To ask for deposits, we confirm who you are on a short WhatsApp call. We store your name only; no ID photos or numbers.',
+    legalName: 'Full name, as on your ID',
+    legalNameHint: 'It must match the holder of your payment details.',
+    phone: 'WhatsApp for the call',
+    phoneHint: 'With country code, e.g. +57 300 123 4567.',
+    submit: 'Request the call',
+    submitting: 'Sending…',
+    requestFailed: 'Could not send your request.',
+    cancel: 'Cancel request',
+    cancelling: 'Cancelling…',
+    cancelFailed: 'Could not cancel your request.',
+    loadFailed: 'Could not load your verification.',
+    loading: 'Loading your verification',
+    pending:
+      'Request received for {{name}}. We will call you on WhatsApp within {{hours}} hours: have your ID and your bank app at hand.',
+    verified: 'Identity verified as {{name}}.',
+    verifiedHolderMismatch:
+      'Deposits open once the active payment details are in your name. If they are in your company’s name, tell us on the call or write to us.',
+    verifiedReady: 'This venue can ask for deposits.',
+    rejected: 'We could not verify your identity: {{reason}} You can ask again.',
+    reasons: {
+      could_not_reach: 'we could not reach you on that WhatsApp.',
+      name_mismatch: 'the name did not match your ID.',
+      document_not_shown: 'we could not see your ID.',
+      other: 'the review was not completed.',
+    },
+    errors: {
+      nameInvalid: 'Write your full name with letters only.',
+      phoneInvalid: 'Use the full number with country code, e.g. +573001234567.',
+    },
+  },
   payee: {
     title: 'Where players pay you',
     intro:

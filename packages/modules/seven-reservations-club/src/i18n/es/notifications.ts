@@ -29,11 +29,21 @@ export const notifications: CatalogShape<typeof en> = {
       change_scheduled: 'Cambian los datos de pago de {{venueName}}',
       change_applied: 'Datos de pago nuevos activos en {{venueName}}',
     },
+    identity: {
+      review_requested: 'Verificación de identidad pedida: {{legalName}}',
+      approved: 'Tu identidad está verificada',
+      rejected: 'No pudimos verificar tu identidad',
+    },
   },
   detail: '{{pitchName}} · {{when}}',
   payeeDetail: {
     change_scheduled: 'Se aplican el {{when}}. ¿No fuiste tú? Revisa tus complejos ya.',
     change_applied: 'Los jugadores ya ven los datos nuevos.',
+  },
+  identityDetail: {
+    review_requested: 'Llámalo antes de 24 h. Abre la cola de revisión.',
+    approved: 'Tus complejos pueden pedir anticipo cuando sus datos de pago estén a tu nombre.',
+    rejected: 'Abre tu complejo para ver el motivo y pedirla de nuevo.',
   },
   page: {
     title: 'Avisos',
@@ -51,6 +61,11 @@ export const notifications: CatalogShape<typeof en> = {
       payee: {
         change_scheduled: 'Cambio de datos de pago programado',
         change_applied: 'Datos de pago nuevos activos',
+      },
+      identity: {
+        review_requested: 'Nuevas verificaciones de identidad (operadores)',
+        approved: 'Mi identidad fue verificada',
+        rejected: 'Mi verificación fue rechazada',
       },
     },
     channels: {

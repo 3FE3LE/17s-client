@@ -2,7 +2,13 @@
 // until 17s-server exposes the admin endpoints they need. Visible copy talks
 // about "la plataforma" instead of internal repo or service names.
 
-export type SectionKey = 'overview' | 'tenants' | 'feature-flags' | 'billing' | 'analytics';
+export type SectionKey =
+  | 'overview'
+  | 'identity'
+  | 'tenants'
+  | 'feature-flags'
+  | 'billing'
+  | 'analytics';
 
 export interface ConsoleSection {
   key: SectionKey;
@@ -26,6 +32,14 @@ export const consoleSections: ConsoleSection[] = [
     label: 'Resumen',
     title: 'Resumen de la suite',
     purpose: 'Productos registrados, su estado y accesos directos.',
+  },
+  {
+    key: 'identity',
+    href: '/identity',
+    label: 'Identidad',
+    title: 'Verificación de identidad',
+    purpose:
+      'Dueños que pidieron verificar su identidad. Llámalos por WhatsApp antes de 24 h, mira la cédula y el titular en la app del banco, y decide. No se guarda ningún documento.',
   },
   {
     key: 'tenants',

@@ -35,6 +35,7 @@ import { PitchPriceForm } from '@/components/pitch-price-form';
 import { PitchActiveToggle } from '@/components/pitch-active-toggle';
 import { SlotDurationForm } from '@/components/slot-duration-form';
 import { VenueSettingsForm } from '@/components/venue-settings-form';
+import { OwnerVerificationCard } from '@/components/owner-verification-card';
 import { VenuePayeeForm } from '@/components/venue-payee-form';
 import { PitchBlocksSection } from '@/components/pitch-blocks';
 import { customerLabel } from '@/lib/owner-reservation-view';
@@ -740,6 +741,7 @@ function OwnerWorkspace() {
               <VenueIdentityForm key={`identity-${selectedVenue.id}`} venue={selectedVenue} />
               <VenueSettingsForm key={selectedVenue.id} venue={selectedVenue} />
               <VenuePayeeForm key={`payee-${selectedVenue.id}`} venue={selectedVenue} />
+              <OwnerVerificationCard venue={selectedVenue} />
               <PublishVenueForm
                 key={`publish-${selectedVenue.id}`}
                 venue={selectedVenue}

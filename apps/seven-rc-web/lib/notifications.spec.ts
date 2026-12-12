@@ -74,3 +74,30 @@ describe('notificationHref', () => {
     expect(notificationHref({ type: 'payee.change_scheduled' })).toBe('/owner');
   });
 });
+
+describe('identity notices', () => {
+  it('names the owner for operators and links to the admin queue', () => {
+    const notice = {
+      type: 'identity.review_requested' as const,
+      params: { legalName: 'Ana Gómez', link: 'https://admin.17suit.com/identity' },
+    };
+    expect(notificationText(notice, tFor('es'), 'es').title).toBe(
+      'Verificación de identidad pedida: Ana Gómez',
+    );
+    expect(notificationHref(notice)).toBe('https://admin.17suit.com/identity');
+  });
+
+  it('refuses a non-https link and sends owner decisions to /owner', () => {
+    expect(
+      notificationHref({
+        type: 'identity.review_requested',
+        params: { link: 'javascript:alert(1)' },
+      }),
+    ).toBe('/owner');
+    expect(notificationHref({ type: 'identity.approved' })).toBe('/owner');
+    expect(notificationText({ type: 'identity.rejected', params: {} }, tFor('en'), 'en')).toEqual({
+      title: 'We could not verify your identity',
+      detail: 'Open your venue to see why and ask again.',
+    });
+  });
+});

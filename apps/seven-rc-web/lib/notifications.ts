@@ -66,9 +66,27 @@ const OWNER_TYPES: ReadonlySet<AppNotification['type']> = new Set([
   'booking.cancelled_by_player',
   'payee.change_scheduled',
   'payee.change_applied',
+  'identity.approved',
+  'identity.rejected',
 ]);
 
-export function notificationHref(notification: Pick<AppNotification, 'type'>): string {
+/** Operator notices point at the admin review queue the server put in `link`. */
+function adminLink(link: string | undefined): string | null {
+  if (!link) return null;
+  try {
+    const url = new URL(link);
+    return url.protocol === 'https:' || url.hostname === 'localhost' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function notificationHref(
+  notification: Pick<AppNotification, 'type'> & { params?: AppNotification['params'] },
+): string {
+  if (notification.type === 'identity.review_requested') {
+    return adminLink(notification.params?.link) ?? '/owner';
+  }
   return OWNER_TYPES.has(notification.type) ? '/owner' : '/play';
 }
 
@@ -82,7 +100,13 @@ export function notificationText(
   locale: string,
 ): { title: string; detail: string } {
   const { venueName = '', pitchName = '', startAt, timezone, effectiveAt } = notification.params;
-  const title = t(`notifications:types.${notification.type}`, { venueName });
+  const title = t(`notifications:types.${notification.type}`, {
+    venueName,
+    legalName: notification.params.legalName ?? '',
+  });
+  if (notification.type.startsWith('identity.')) {
+    return { title, detail: t(`notifications:identityDetail.${notification.type.slice(9)}`) };
+  }
   if (notification.type.startsWith('payee.')) {
     // Payment-details notices: when the change applies, in the venue's zone.
     const when = validInstant(effectiveAt) ? formatWhen(effectiveAt, timezone, locale) : '';

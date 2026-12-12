@@ -50,6 +50,9 @@ export type VenuePayee = ApiSchema<'VenuePayeeResponseDto'>;
 export type PublicPayee = ApiSchema<'PublicPayeeResponseDto'>;
 export type PayeeMethod = PublicPayee['method'];
 export type SchedulePayeeInput = ApiInput<ApiSchema<'SchedulePayeeDto'>>;
+export type MyIdentity = ApiSchema<'MyIdentityResponseDto'>;
+export type IdentityRejectionReason = ApiSchema<'IdentityRejectionReason'>;
+export type RequestIdentityInput = ApiInput<ApiSchema<'RequestIdentityVerificationDto'>>;
 export type CancelReservationByOwnerInput = ApiInput<ApiSchema<'CancelReservationByOwnerDto'>>;
 export type CreateOwnerReservationInput = ApiInput<ApiSchema<'CreateOwnerReservationDto'>>;
 export type CreateRecurringReservationInput = ApiInput<ApiSchema<'CreateRecurringReservationDto'>>;
@@ -125,6 +128,11 @@ export interface SevenRcOwnerApi {
   /** Saves new payment details; they apply after 48 h and the owner is emailed. */
   scheduleVenuePayee: (venueId: string, input: SchedulePayeeInput) => Promise<VenuePayees>;
   cancelVenuePayeeChange: (venueId: string) => Promise<VenuePayees>;
+  /** The account's manual identity review (platform route, shared by the owner's venues). */
+  getMyIdentity: () => Promise<MyIdentity>;
+  /** Asks for the review call; an operator answers within `reviewHours`. */
+  requestIdentityVerification: (input: RequestIdentityInput) => Promise<MyIdentity>;
+  cancelIdentityVerification: () => Promise<MyIdentity>;
   completeReservation: (reservationId: string) => Promise<ReservationBase>;
   /**
    * Venue-side cancel; no cancellation window applies. With paid money the
@@ -545,6 +553,19 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
       return request<VenuePayees>(apiPath('/7rc/venues/{venueId}/payee/pending', { venueId }), {
         method: 'DELETE',
       });
+    },
+    getMyIdentity() {
+      return request<MyIdentity>('/identity/verification', { method: 'GET', cache: 'no-store' });
+    },
+    requestIdentityVerification(input) {
+      return request<MyIdentity>('/identity/verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+    },
+    cancelIdentityVerification() {
+      return request<MyIdentity>('/identity/verification', { method: 'DELETE' });
     },
     completeReservation(reservationId) {
       return request<ReservationBase>(
