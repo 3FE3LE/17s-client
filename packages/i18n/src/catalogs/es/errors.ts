@@ -57,6 +57,9 @@ export const errors: CatalogShape<typeof en> = {
     'Ese bloqueo se cruza con reservas activas. Cancélalas primero o cambia el horario.',
   depositRequiresVerification:
     'El anticipo se activa cuando verifiquemos tu identidad. Por ahora déjalo en 0.',
+  payeeUnchanged: 'Esos datos de pago ya son los vigentes.',
+  payeeChangeInProgress: 'Se guardó otro cambio al mismo tiempo. Actualiza y revísalo.',
+  payeeChangeNotFound: 'Ya no hay un cambio pendiente. Actualiza la página.',
   venueBookingCapReached:
     'Este complejo no recibe más reservas online por ahora. Contáctalo para reservar.',
   policyChanged:

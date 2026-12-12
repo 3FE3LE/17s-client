@@ -38,6 +38,13 @@ import {
   useSevenRcBlockedPhonesQuery,
   useSevenRcBlockPhoneMutation,
   useSevenRcUnblockPhoneMutation,
+  useSevenRcVenuePayeesQuery,
+  useSevenRcScheduleVenuePayeeMutation,
+  useSevenRcCancelVenuePayeeChangeMutation,
+  type PayeeMethod,
+  type SchedulePayeeInput,
+  type VenuePayee,
+  type VenuePayees,
   useSevenRcCheckInMutation,
   useSevenRcMarkNoShowMutation,
   useSevenRcOwnerCancelReservationMutation,
@@ -208,6 +215,21 @@ export function useUnblockPhoneMutation(venueId: string) {
   return useSevenRcUnblockPhoneMutation(api, venueId);
 }
 
+export function useVenuePayeesQuery(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcVenuePayeesQuery(api, venueId);
+}
+
+export function useScheduleVenuePayeeMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcScheduleVenuePayeeMutation(api, venueId);
+}
+
+export function useCancelVenuePayeeChangeMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcCancelVenuePayeeChangeMutation(api, venueId);
+}
+
 export function useCompleteReservationMutation(venueId?: string | null) {
   const api = useOwnerApi();
   return useSevenRcCompleteReservationMutation(api, venueId);
@@ -234,6 +256,10 @@ export function useDeletePitchBlockMutation(pitchId: string) {
 }
 
 export type {
+  PayeeMethod,
+  SchedulePayeeInput,
+  VenuePayee,
+  VenuePayees,
   CancelReservationSeriesResult,
   CreateRecurringReservationInput,
   RecurringReservationResult,

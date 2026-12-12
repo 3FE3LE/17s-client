@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@ta
 import type {
   BlockedPhone,
   BlockPhoneInput,
+  SchedulePayeeInput,
+  VenuePayees,
   ConfigurePitchPolicyInput,
   CustomerHistory,
   PhoneFlag,
@@ -70,6 +72,7 @@ export const sevenRcQueryKeys = {
   phoneFlags: (venueId: string) => ['seven-rc', 'owner', 'venues', venueId, 'phone-flags'] as const,
   blockedPhones: (venueId: string) =>
     ['seven-rc', 'owner', 'venues', venueId, 'blocked-phones'] as const,
+  venuePayees: (venueId: string) => ['seven-rc', 'owner', 'venues', venueId, 'payee'] as const,
   ownerVenueBlocksBase: ['seven-rc', 'owner', 'venue-blocks'] as const,
   ownerVenueBlocks: (venueId: string, dateFrom: string, dateTo: string) =>
     ['seven-rc', 'owner', 'venue-blocks', venueId, dateFrom, dateTo] as const,
@@ -454,6 +457,39 @@ export function useSevenRcUnblockPhoneMutation(api: SevenRcOwnerApi, venueId: st
   return useMutation({
     mutationFn: (blockedId: string) => api.unblockPhone(venueId, blockedId),
     onSuccess: invalidate,
+  });
+}
+
+export function useSevenRcVenuePayeesQuery(api: SevenRcOwnerApi, venueId?: string | null) {
+  return useQuery<VenuePayees>({
+    queryKey: sevenRcQueryKeys.venuePayees(venueId ?? 'missing'),
+    queryFn: () => api.getVenuePayees(venueId as string),
+    enabled: Boolean(venueId),
+    staleTime: 60_000,
+  });
+}
+
+/** Both payee mutations answer with the new state; it replaces the cache directly. */
+function useSetVenuePayees(venueId: string) {
+  const queryClient = useQueryClient();
+  return (payees: VenuePayees) => {
+    queryClient.setQueryData(sevenRcQueryKeys.venuePayees(venueId), payees);
+  };
+}
+
+export function useSevenRcScheduleVenuePayeeMutation(api: SevenRcOwnerApi, venueId: string) {
+  const setPayees = useSetVenuePayees(venueId);
+  return useMutation({
+    mutationFn: (input: SchedulePayeeInput) => api.scheduleVenuePayee(venueId, input),
+    onSuccess: setPayees,
+  });
+}
+
+export function useSevenRcCancelVenuePayeeChangeMutation(api: SevenRcOwnerApi, venueId: string) {
+  const setPayees = useSetVenuePayees(venueId);
+  return useMutation({
+    mutationFn: () => api.cancelVenuePayeeChange(venueId),
+    onSuccess: setPayees,
   });
 }
 

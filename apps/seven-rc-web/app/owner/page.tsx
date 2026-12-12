@@ -35,6 +35,7 @@ import { PitchPriceForm } from '@/components/pitch-price-form';
 import { PitchActiveToggle } from '@/components/pitch-active-toggle';
 import { SlotDurationForm } from '@/components/slot-duration-form';
 import { VenueSettingsForm } from '@/components/venue-settings-form';
+import { VenuePayeeForm } from '@/components/venue-payee-form';
 import { PitchBlocksSection } from '@/components/pitch-blocks';
 import { customerLabel } from '@/lib/owner-reservation-view';
 import { CreatePitchForm } from '@/components/create-pitch-form';
@@ -223,9 +224,7 @@ function OwnerWorkspace() {
         ]
       : []),
     ...(readiness?.missing.includes('timezoneInvalid') ? [t('page.publishMissing.timezone')] : []),
-    ...(readiness?.missing.includes('paymentInstructionsMissing')
-      ? [t('page.publishMissing.payment')]
-      : []),
+    ...(readiness?.missing.includes('payeeMissing') ? [t('page.publishMissing.payment')] : []),
   ];
   const setupItems: SetupItem[] = [
     {
@@ -262,10 +261,7 @@ function OwnerWorkspace() {
       key: 'ajustes',
       label: t('page.setup.settings.label'),
       description: t('page.setup.settings.description'),
-      done: Boolean(
-        selectedVenue?.contactPhone &&
-        (selectedVenue.depositPercent === 0 || selectedVenue.paymentInstructions?.trim()),
-      ),
+      done: Boolean(selectedVenue?.contactPhone && !readiness?.missing.includes('payeeMissing')),
       target: hasVenue ? 'ajustes-title' : null,
     },
     {
@@ -743,6 +739,7 @@ function OwnerWorkspace() {
             <>
               <VenueIdentityForm key={`identity-${selectedVenue.id}`} venue={selectedVenue} />
               <VenueSettingsForm key={selectedVenue.id} venue={selectedVenue} />
+              <VenuePayeeForm key={`payee-${selectedVenue.id}`} venue={selectedVenue} />
               <PublishVenueForm
                 key={`publish-${selectedVenue.id}`}
                 venue={selectedVenue}

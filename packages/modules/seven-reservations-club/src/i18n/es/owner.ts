@@ -113,7 +113,7 @@ export const owner: CatalogShape<typeof en> = {
       price: 'precio en {{pitches}}',
       duration: 'duración de 30 a 240 minutos en {{pitches}}',
       timezone: 'una zona horaria válida',
-      payment: 'instrucciones de pago (hay anticipo configurado)',
+      payment: 'datos de pago vigentes, tras la espera de 48 h (hay anticipo configurado)',
     },
     config: {
       title: 'Configuración',

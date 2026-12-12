@@ -109,7 +109,7 @@ export const owner = {
       price: 'price in {{pitches}}',
       duration: 'pitch durations of 30 to 240 minutes in {{pitches}}',
       timezone: 'a valid time zone',
-      payment: 'payment instructions (a deposit is set)',
+      payment: 'payment details that passed the 48 h wait (a deposit is set)',
     },
     config: {
       title: 'Settings',
