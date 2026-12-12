@@ -59,6 +59,7 @@ import {
   type ReservationWithVenuePitch,
 } from '@/lib/player-queries';
 import { useNow } from '@/lib/use-now';
+import { PayeeBlock } from '@/components/payee-block';
 
 const SEARCH_DEBOUNCE_MS = 350;
 const MAX_VENUE_RESULTS = 12;
@@ -1021,6 +1022,7 @@ function BookingSuccess({
             ) : (
               <p className="m-0">{t('success.reviewing')}</p>
             )}
+            {isPending && details?.payee ? <PayeeBlock payee={details.payee} t={t} /> : null}
             {venue.paymentInstructions ? (
               <p className="m-0 whitespace-pre-line text-muted">{venue.paymentInstructions}</p>
             ) : null}
@@ -1339,6 +1341,7 @@ function PendingPaymentInfo({
       ) : (
         <p className="m-0 font-bold">{t('pending.reviewing')}</p>
       )}
+      {!expired && reservation.payee ? <PayeeBlock payee={reservation.payee} t={t} /> : null}
       {instructions ? <p className="m-0 whitespace-pre-line">{instructions}</p> : null}
       {phone ? (
         <p className="m-0">
