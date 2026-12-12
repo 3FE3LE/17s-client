@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@ta
 import type {
   BlockedPhone,
   BlockPhoneInput,
+  MyIdentity,
+  RequestIdentityInput,
   SchedulePayeeInput,
   VenuePayees,
   ConfigurePitchPolicyInput,
@@ -73,6 +75,7 @@ export const sevenRcQueryKeys = {
   blockedPhones: (venueId: string) =>
     ['seven-rc', 'owner', 'venues', venueId, 'blocked-phones'] as const,
   venuePayees: (venueId: string) => ['seven-rc', 'owner', 'venues', venueId, 'payee'] as const,
+  myIdentity: () => ['seven-rc', 'owner', 'identity'] as const,
   ownerVenueBlocksBase: ['seven-rc', 'owner', 'venue-blocks'] as const,
   ownerVenueBlocks: (venueId: string, dateFrom: string, dateTo: string) =>
     ['seven-rc', 'owner', 'venue-blocks', venueId, dateFrom, dateTo] as const,
@@ -719,5 +722,39 @@ export function useSevenRcDeletePitchBlockMutation(api: SevenRcOwnerApi, pitchId
   return useMutation({
     mutationFn: (blockId: string) => api.deletePitchBlock(pitchId, blockId),
     onSuccess: invalidate,
+  });
+}
+
+export function useSevenRcMyIdentityQuery(api: SevenRcOwnerApi) {
+  return useQuery<MyIdentity>({
+    queryKey: sevenRcQueryKeys.myIdentity(),
+    queryFn: () => api.getMyIdentity(),
+  });
+}
+
+/**
+ * Both identity mutations answer with the new state. Venue trust changes
+ * server-side once an operator decides, so owner venues are refetched too.
+ */
+function useSetMyIdentity() {
+  const queryClient = useQueryClient();
+  return (identity: MyIdentity) => {
+    queryClient.setQueryData(sevenRcQueryKeys.myIdentity(), identity);
+  };
+}
+
+export function useSevenRcRequestIdentityMutation(api: SevenRcOwnerApi) {
+  const setIdentity = useSetMyIdentity();
+  return useMutation({
+    mutationFn: (input: RequestIdentityInput) => api.requestIdentityVerification(input),
+    onSuccess: setIdentity,
+  });
+}
+
+export function useSevenRcCancelIdentityMutation(api: SevenRcOwnerApi) {
+  const setIdentity = useSetMyIdentity();
+  return useMutation({
+    mutationFn: () => api.cancelIdentityVerification(),
+    onSuccess: setIdentity,
   });
 }

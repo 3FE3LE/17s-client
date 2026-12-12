@@ -41,6 +41,12 @@ import {
   useSevenRcVenuePayeesQuery,
   useSevenRcScheduleVenuePayeeMutation,
   useSevenRcCancelVenuePayeeChangeMutation,
+  useSevenRcMyIdentityQuery,
+  useSevenRcRequestIdentityMutation,
+  useSevenRcCancelIdentityMutation,
+  type MyIdentity,
+  type IdentityRejectionReason,
+  type RequestIdentityInput,
   type PayeeMethod,
   type SchedulePayeeInput,
   type VenuePayee,
@@ -230,6 +236,18 @@ export function useCancelVenuePayeeChangeMutation(venueId: string) {
   return useSevenRcCancelVenuePayeeChangeMutation(api, venueId);
 }
 
+export function useMyIdentityQuery() {
+  return useSevenRcMyIdentityQuery(useOwnerApi());
+}
+
+export function useRequestIdentityMutation() {
+  return useSevenRcRequestIdentityMutation(useOwnerApi());
+}
+
+export function useCancelIdentityMutation() {
+  return useSevenRcCancelIdentityMutation(useOwnerApi());
+}
+
 export function useCompleteReservationMutation(venueId?: string | null) {
   const api = useOwnerApi();
   return useSevenRcCompleteReservationMutation(api, venueId);
@@ -256,7 +274,10 @@ export function useDeletePitchBlockMutation(pitchId: string) {
 }
 
 export type {
+  IdentityRejectionReason,
+  MyIdentity,
   PayeeMethod,
+  RequestIdentityInput,
   SchedulePayeeInput,
   VenuePayee,
   VenuePayees,

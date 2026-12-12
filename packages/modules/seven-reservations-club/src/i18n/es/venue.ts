@@ -40,6 +40,40 @@ export const venue: CatalogShape<typeof en> = {
     holdMinutes: 'Usa entre 5 y 1440 minutos (24 h).',
     cancellationWindowHours: 'Usa entre 0 y 168 horas (7 días).',
   },
+  ownerIdentity: {
+    title: 'Verifica tu identidad',
+    intro:
+      'Para pedir anticipos confirmamos quién eres en una videollamada corta por WhatsApp. Solo guardamos tu nombre; nada de fotos ni números de cédula.',
+    legalName: 'Nombre completo, como en tu cédula',
+    legalNameHint: 'Debe coincidir con el titular de tus datos de pago.',
+    phone: 'WhatsApp para la llamada',
+    phoneHint: 'Con indicativo, p. ej. +57 300 123 4567.',
+    submit: 'Pedir la llamada',
+    submitting: 'Enviando…',
+    requestFailed: 'No pudimos enviar tu solicitud.',
+    cancel: 'Cancelar solicitud',
+    cancelling: 'Cancelando…',
+    cancelFailed: 'No pudimos cancelar tu solicitud.',
+    loadFailed: 'No pudimos cargar tu verificación.',
+    loading: 'Cargando tu verificación',
+    pending:
+      'Recibimos la solicitud de {{name}}. Te llamamos por WhatsApp en menos de {{hours}} horas: ten a mano tu cédula y la app de tu banco.',
+    verified: 'Identidad verificada como {{name}}.',
+    verifiedHolderMismatch:
+      'Los anticipos se activan cuando los datos de pago activos estén a tu nombre. Si están a nombre de tu empresa, avísanos en la llamada o escríbenos.',
+    verifiedReady: 'Este complejo ya puede pedir anticipo.',
+    rejected: 'No pudimos verificar tu identidad: {{reason}} Puedes pedirlo de nuevo.',
+    reasons: {
+      could_not_reach: 'no logramos contactarte en ese WhatsApp.',
+      name_mismatch: 'el nombre no coincidía con tu cédula.',
+      document_not_shown: 'no pudimos ver tu cédula.',
+      other: 'la revisión no se completó.',
+    },
+    errors: {
+      nameInvalid: 'Escribe tu nombre completo, solo con letras.',
+      phoneInvalid: 'Usa el número completo con indicativo, p. ej. +573001234567.',
+    },
+  },
   payee: {
     title: 'Dónde te pagan los jugadores',
     intro:

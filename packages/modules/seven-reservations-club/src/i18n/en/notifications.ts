@@ -27,11 +27,21 @@ export const notifications = {
       change_scheduled: 'Payment details are changing at {{venueName}}',
       change_applied: 'New payment details are active at {{venueName}}',
     },
+    identity: {
+      review_requested: 'Identity review requested: {{legalName}}',
+      approved: 'Your identity is verified',
+      rejected: 'We could not verify your identity',
+    },
   },
   detail: '{{pitchName}} · {{when}}',
   payeeDetail: {
     change_scheduled: 'They apply on {{when}}. Not you? Review your venues now.',
     change_applied: 'Players now see the new details.',
+  },
+  identityDetail: {
+    review_requested: 'Call them within 24 h. Open the review queue.',
+    approved: 'Your venues can ask for deposits once their payment details are in your name.',
+    rejected: 'Open your venue to see why and ask again.',
   },
   page: {
     title: 'Notifications',
@@ -49,6 +59,11 @@ export const notifications = {
       payee: {
         change_scheduled: 'Payment details change scheduled',
         change_applied: 'New payment details active',
+      },
+      identity: {
+        review_requested: 'New identity reviews (operators)',
+        approved: 'My identity is verified',
+        rejected: 'My identity review is declined',
       },
     },
     channels: {

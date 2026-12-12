@@ -59,6 +59,12 @@ export const errors: CatalogShape<typeof en> = {
     'El anticipo se activa cuando verifiquemos tu identidad. Por ahora déjalo en 0.',
   payeeUnchanged: 'Esos datos de pago ya son los vigentes.',
   payeeChangeInProgress: 'Se guardó otro cambio al mismo tiempo. Actualiza y revísalo.',
+  identityAlreadyVerified: 'Tu identidad ya está verificada.',
+  identityReviewPending: 'Ya tienes una solicitud en espera. Te llamaremos pronto.',
+  identityReviewNotFound: 'No hay ninguna solicitud para cancelar.',
+  identityReviewNotPending: 'Esta solicitud ya se decidió o se canceló.',
+  notOperator: 'Solo un operador puede hacer esto.',
+  payeeNotFound: 'Este complejo no tiene datos de pago activos.',
   payeeChangeNotFound: 'Ya no hay un cambio pendiente. Actualiza la página.',
   venueBookingCapReached:
     'Este complejo no recibe más reservas online por ahora. Contáctalo para reservar.',

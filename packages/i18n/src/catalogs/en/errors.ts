@@ -54,6 +54,12 @@ export const errors = {
     'Deposits unlock once we verify your identity. Set the deposit to 0 for now.',
   payeeUnchanged: 'Those payment details are already the active ones.',
   payeeChangeInProgress: 'Another change was saved at the same time. Refresh and review it.',
+  identityAlreadyVerified: 'Your identity is already verified.',
+  identityReviewPending: 'You already have a request waiting. We will call you soon.',
+  identityReviewNotFound: 'There is no request to cancel.',
+  identityReviewNotPending: 'This request was already decided or cancelled.',
+  notOperator: 'Only operators can do this.',
+  payeeNotFound: 'This venue has no active payment details.',
   payeeChangeNotFound: 'There is no pending change anymore. Refresh the page.',
   venueBookingCapReached:
     'This venue is not taking more online bookings for now. Contact the venue to book.',

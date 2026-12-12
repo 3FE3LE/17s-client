@@ -170,6 +170,76 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/identity/verification': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My identity status and latest review request */
+    get: operations['IdentityController_getMine'];
+    put?: never;
+    /** Ask for a manual identity review: an operator calls the WhatsApp within 24 h */
+    post: operations['IdentityController_request'];
+    /** Cancel my pending review request */
+    delete: operations['IdentityController_cancel'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/identity-verifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Review queue, oldest pending first */
+    get: operations['AdminIdentityController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/identity-verifications/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve after the call; may correct the name */
+    post: operations['AdminIdentityController_approve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/identity-verifications/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject with a reason code the owner sees */
+    post: operations['AdminIdentityController_reject'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/integrations': {
     parameters: {
       query?: never;
@@ -877,6 +947,23 @@ export interface paths {
     put?: never;
     /** Cancel a guest reservation within the venue cancellation window */
     post: operations['SevenReservationsClubPublicController_cancelReservation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/7rc/venues/{venueId}/payee/approve-holder': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept an active payee whose holder differs from the owner's verified name */
+    post: operations['AdminVenueTrustController_approveHolder'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1906,7 +1993,10 @@ export interface components {
       | 'booking.rejected'
       | 'booking.cancelled_by_venue'
       | 'payee.change_scheduled'
-      | 'payee.change_applied';
+      | 'payee.change_applied'
+      | 'identity.review_requested'
+      | 'identity.approved'
+      | 'identity.rejected';
     NotificationResponseDto: {
       /** Format: uuid */
       id: string;
@@ -1975,6 +2065,89 @@ export interface components {
     };
     UpdateNotificationPreferencesDto: {
       preferences: components['schemas']['NotificationPreferenceDto'][];
+    };
+    /** @enum {string} */
+    IdentityVerificationStatus: 'pending' | 'verified' | 'rejected' | 'cancelled';
+    /** @enum {string} */
+    IdentityRejectionReason: 'could_not_reach' | 'name_mismatch' | 'document_not_shown' | 'other';
+    IdentityVerificationResponseDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['IdentityVerificationStatus'];
+      legalName: string;
+      /** Format: date-time */
+      requestedAt: string;
+      /** Format: date-time */
+      decidedAt?: string | null;
+      rejectionReason?: components['schemas']['IdentityRejectionReason'] | null;
+    };
+    MyIdentityResponseDto: {
+      /** @description True once an operator verified this account */
+      verified: boolean;
+      /** @description Latest request, whatever its status */
+      latest?: components['schemas']['IdentityVerificationResponseDto'] | null;
+      /** @description Promised answer time, in hours */
+      reviewHours: number;
+    };
+    RequestIdentityVerificationDto: {
+      /**
+       * @description Full name as on the ID and the bank account
+       * @example Ana María Gómez
+       */
+      legalName: string;
+      /**
+       * @description WhatsApp for the review call, E.164
+       * @example +573001234567
+       */
+      contactPhone: string;
+    };
+    ValidationErrorResponseDto: {
+      /** @example 400 */
+      statusCode: number;
+      /**
+       * @example [
+       *       "date must match /^\\d{4}-\\d{2}-\\d{2}$/ regular expression"
+       *     ]
+       */
+      message: string[];
+      /** @example Bad Request */
+      error: string;
+      /** @example /api/7rc/pitches/{pitchId}/availability */
+      path?: string;
+    };
+    AdminIdentityVenueDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      slug?: string | null;
+      /** @description Holder of the active payee, to compare on the call */
+      payeeHolderName?: string | null;
+    };
+    AdminIdentityVerificationResponseDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['IdentityVerificationStatus'];
+      legalName: string;
+      /** Format: date-time */
+      requestedAt: string;
+      /** Format: date-time */
+      decidedAt?: string | null;
+      rejectionReason?: components['schemas']['IdentityRejectionReason'] | null;
+      /** Format: uuid */
+      userId: string;
+      email?: string | null;
+      /** @description WhatsApp for the call; cleared once decided */
+      contactPhone?: string | null;
+      decidedBy?: string | null;
+      venues: components['schemas']['AdminIdentityVenueDto'][];
+    };
+    ApproveIdentityVerificationDto: {
+      /** @description Name as seen on the ID during the call, if it differs */
+      legalName?: string;
+    };
+    RejectIdentityVerificationDto: {
+      /** @enum {string} */
+      reason: 'could_not_reach' | 'name_mismatch' | 'document_not_shown' | 'other';
     };
     IntegrationStatusResponseDto: {
       /** @example payments */
@@ -2203,20 +2376,6 @@ export interface components {
        * @example Cancha La 70 SAS
        */
       holderName: string;
-    };
-    ValidationErrorResponseDto: {
-      /** @example 400 */
-      statusCode: number;
-      /**
-       * @example [
-       *       "date must match /^\\d{4}-\\d{2}-\\d{2}$/ regular expression"
-       *     ]
-       */
-      message: string[];
-      /** @example Bad Request */
-      error: string;
-      /** @example /api/7rc/pitches/{pitchId}/availability */
-      path?: string;
     };
     UpdateVenueSettingsDto: {
       /** @example Cancha La 70 */
@@ -3302,6 +3461,9 @@ export interface components {
       venue: components['schemas']['PublicReservationVenueResponseDto'];
       pitch: components['schemas']['PublicReservationPitchResponseDto'];
     };
+    VenueTrustResponseDto: {
+      trustLevel: components['schemas']['VenueTrustLevel'] | null;
+    };
     CreateFifteenAcTransactionDto: Record<string, never>;
     UpdateFifteenAcTransactionDto: Record<string, never>;
     CreateTransactionCandidateFromRawEmailDto: Record<string, never>;
@@ -3755,6 +3917,225 @@ export interface operations {
         };
       };
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  IdentityController_getMine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyIdentityResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  IdentityController_request: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestIdentityVerificationDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyIdentityResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Already verified, or a request is already pending */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+    };
+  };
+  IdentityController_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyIdentityResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description No pending request */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminIdentityController_list: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'verified' | 'rejected' | 'cancelled';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminIdentityVerificationResponseDto'][];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminIdentityController_approve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApproveIdentityVerificationDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentityVerificationResponseDto'];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Already decided */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminIdentityController_reject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RejectIdentityVerificationDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentityVerificationResponseDto'];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Already decided */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -6365,6 +6746,45 @@ export interface operations {
         };
       };
       /** @description Reservation not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminVenueTrustController_approveHolder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenueTrustResponseDto'];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description No active payee */
       404: {
         headers: {
           [name: string]: unknown;

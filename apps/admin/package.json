@@ -19,7 +19,8 @@
     "@clerk/nextjs": "^6.30.5",
     "next": "^16.0.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@17suit/eslint-config": "workspace:*",
