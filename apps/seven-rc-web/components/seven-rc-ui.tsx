@@ -146,6 +146,7 @@ export function TextAreaField({
   maxLength,
   rows = 3,
   placeholder,
+  errorMessage = null,
 }: {
   label: string;
   name: string;
@@ -155,10 +156,12 @@ export function TextAreaField({
   maxLength?: number;
   rows?: number;
   placeholder?: string;
+  errorMessage?: string | null;
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
-  const classes = inputRecipe({ state: 'default', platform: 'web' });
+  const errorId = `${id}-error`;
+  const classes = inputRecipe({ state: errorMessage ? 'error' : 'default', platform: 'web' });
   return (
     <div className={classes.root}>
       <label htmlFor={id} className={classes.fieldLabel}>
@@ -171,11 +174,16 @@ export function TextAreaField({
         rows={rows}
         maxLength={maxLength}
         placeholder={placeholder}
-        aria-describedby={hint ? hintId : undefined}
+        aria-describedby={
+          [hint ? hintId : null, errorMessage ? errorId : null].filter(Boolean).join(' ') ||
+          undefined
+        }
+        aria-invalid={errorMessage ? true : undefined}
         onChange={(event) => onChangeValue(event.target.value)}
         className={cx(classes.control, 'h-auto min-h-[88px] resize-y py-2 leading-[1.5]')}
       />
       {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      <InlineError id={errorId} message={errorMessage} />
     </div>
   );
 }

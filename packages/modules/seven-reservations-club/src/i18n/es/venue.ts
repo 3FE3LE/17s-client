@@ -40,6 +40,31 @@ export const venue: CatalogShape<typeof en> = {
     holdMinutes: 'Usa entre 5 y 1440 minutos (24 h).',
     cancellationWindowHours: 'Usa entre 0 y 168 horas (7 días).',
   },
+  depositPath: {
+    title: 'Cobrar anticipo',
+    intro:
+      'Opcional. Para pedir anticipo a los jugadores, 17Suit confirma quién eres y que la cuenta está a tu nombre.',
+    go: 'Ir',
+    ready: '{{venue}} ya puede pedir anticipo. Configúralo en Ajustes.',
+    state: { done: 'listo', waiting: 'en espera', todo: 'pendiente' },
+    identity: {
+      title: '1. Verifica tu identidad',
+      detail: 'Una videollamada corta por WhatsApp; respondemos en menos de 24 horas.',
+      done: 'Verificada como {{name}}.',
+    },
+    payee: {
+      title: '2. Datos de pago a tu nombre',
+      detail: 'La cuenta donde te pagan, con tu nombre como titular.',
+      waiting: 'Guardados. Se activan el {{when}} (esperamos 48 horas por seguridad).',
+      done: 'Activos y a tu nombre.',
+      mismatch:
+        'El titular no coincide con tu nombre verificado. Cámbialo, o escríbenos si es la cuenta de tu empresa.',
+    },
+    deposits: {
+      title: '3. Pide anticipo',
+      detail: 'Cuando los dos pasos estén listos, eliges el porcentaje en Ajustes.',
+    },
+  },
   ownerIdentity: {
     title: 'Verifica tu identidad',
     intro:
@@ -125,6 +150,8 @@ export const venue: CatalogShape<typeof en> = {
     paymentInstructions: {
       placeholder: 'Ej.: Envía el comprobante por WhatsApp después de pagar.',
       hint: 'Indicaciones que acompañan los datos de pago. La cuenta va en "Dónde te pagan los jugadores".',
+      noAccount:
+        'No pongas números, llaves ni correos aquí: los jugadores no los verán. Usa "Dónde te pagan los jugadores", que avisa y espera 48 h antes de un cambio.',
     },
     depositPercent: {
       hintZero: 'Con 0 %, cada reserva se confirma al instante, sin pasar por ti.',
@@ -490,6 +517,7 @@ export const venue: CatalogShape<typeof en> = {
     preview: {
       title: 'Así lo verán los jugadores',
       body: 'Crea tu cuenta para publicarlo y empezar a recibir reservas.',
+      bodySignedIn: 'Publícalo para empezar a recibir reservas.',
       perSlot: '{{amount}} por turno',
       slotsSample: 'Primeros turnos',
       cta: 'Crear cuenta y publicar',

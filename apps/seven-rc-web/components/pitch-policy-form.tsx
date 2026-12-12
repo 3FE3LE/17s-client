@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AppButton } from '@17suit/ui';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { looksLikePaymentAccount } from '@17suit/module-seven-reservations-club';
 import { z } from 'zod';
 import {
   HintedInput,
@@ -95,7 +96,9 @@ const pitchPolicySchema = z.object({
   depositFromMinutes: optionalIntInRange(0, 1440, FIELDS[1].error),
   holdMinutes: optionalIntInRange(5, 1440, FIELDS[2].error),
   cancellationWindowHours: optionalIntInRange(0, 168, FIELDS[3].error),
-  paymentInstructions: z.string(),
+  paymentInstructions: z
+    .string()
+    .refine((value) => !looksLikePaymentAccount(value), 'settings.paymentInstructions.noAccount'),
   lateCancelDeposit: policyOverride,
   noShowDeposit: policyOverride,
   conditionsText: z.string().max(1000),

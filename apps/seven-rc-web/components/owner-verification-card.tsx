@@ -39,7 +39,14 @@ const SERVER_FIELD_MAP = { legalName: 'legalName', contactPhone: 'contactPhone' 
  * asks for a WhatsApp call; once an operator verifies them and the active
  * payee is in their name, the venue moves to `identity_verified`.
  */
-export function OwnerVerificationCard({ venue }: { venue: Pick<OwnerVenue, 'trustLevel'> }) {
+export function OwnerVerificationCard({
+  venue,
+  embedded = false,
+}: {
+  venue: Pick<OwnerVenue, 'trustLevel'>;
+  /** Inside the deposit path: the step already says what this is. */
+  embedded?: boolean;
+}) {
   const { t, i18n } = useTranslation('venue');
   const identity = useMyIdentityQuery();
   const request = useRequestIdentityMutation();
@@ -126,7 +133,7 @@ export function OwnerVerificationCard({ venue }: { venue: Pick<OwnerVenue, 'trus
 
   return (
     <section aria-labelledby="owner-identity-title" className="grid gap-md">
-      <div className="grid gap-xs">
+      <div className={embedded ? 'sr-only' : 'grid gap-xs'}>
         <h3 id="owner-identity-title" className="m-0 font-arvo text-md text-text">
           {t('ownerIdentity.title')}
         </h3>
