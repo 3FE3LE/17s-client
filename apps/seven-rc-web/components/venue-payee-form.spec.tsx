@@ -5,11 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const schedule = vi.hoisted(() => vi.fn());
 const cancel = vi.hoisted(() => vi.fn());
-const payees = vi.hoisted(() => ({
-  current: { active: null, pending: null },
-}));
+const payeesQuery = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/owner-queries', () => ({
-  useVenuePayeesQuery: () => ({ isPending: false, isError: false, data: payees.current }),
+  useVenuePayeesQuery: () => payeesQuery() as unknown,
   useScheduleVenuePayeeMutation: () => ({ mutateAsync: schedule, isPending: false }),
   useCancelVenuePayeeChangeMutation: () => ({ mutateAsync: cancel, isPending: false }),
 }));
@@ -28,11 +26,15 @@ const PENDING = {
   activatedAt: null,
 };
 
+function showPayees(data: { active: object | null; pending: object | null }) {
+  payeesQuery.mockReturnValue({ isPending: false, isError: false, data });
+}
+
 describe('VenuePayeeForm', () => {
   beforeEach(() => {
     schedule.mockReset();
     cancel.mockReset();
-    payees.current = { active: null, pending: null };
+    showPayees({ active: null, pending: null });
   });
 
   it('validates inline without calling the server', async () => {
@@ -61,11 +63,9 @@ describe('VenuePayeeForm', () => {
   });
 
   it('shows the pending change next to the active details and lets the owner cancel it', async () => {
-    payees.current = {
-      active: { ...PENDING, id: 'p1', method: 'bre_b', key: '@cancha', status: 'active' },
-      pending: PENDING,
-    };
-    cancel.mockResolvedValue({ active: payees.current.active, pending: null });
+    const active = { ...PENDING, id: 'p1', method: 'bre_b', key: '@cancha', status: 'active' };
+    showPayees({ active, pending: PENDING });
+    cancel.mockResolvedValue({ active, pending: null });
     render(<VenuePayeeForm venue={VENUE} />);
 
     expect(screen.getByText('@cancha')).toBeTruthy();
