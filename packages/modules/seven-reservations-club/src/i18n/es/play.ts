@@ -199,6 +199,19 @@ export const play: CatalogShape<typeof en> = {
       PAST: 'Pasado',
     },
   },
+  payee: {
+    method: 'Paga con',
+    key: 'Llave o cuenta',
+    holderName: 'Titular',
+    methods: {
+      bre_b: 'Llave Bre-B',
+      nequi: 'Nequi',
+      daviplata: 'Daviplata',
+      bank_transfer: 'Transferencia bancaria',
+    },
+    checkHolder:
+      'Antes de confirmar, tu banco o Bre-B te muestra el titular de la cuenta. Si no es {{holder}}, no pagues y contacta al complejo.',
+  },
   reservationPage: {
     title: 'Tu reserva | Seven Reservations Club',
     heading: 'Tu reserva',

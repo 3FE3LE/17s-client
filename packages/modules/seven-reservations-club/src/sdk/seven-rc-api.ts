@@ -44,6 +44,12 @@ export type CustomerHistory = ApiSchema<'CustomerHistoryResponseDto'>;
 export type BlockedPhone = ApiSchema<'BlockedPhoneResponseDto'>;
 export type PhoneFlag = ApiSchema<'PhoneFlagResponseDto'>;
 export type BlockPhoneInput = ApiInput<ApiSchema<'BlockPhoneDto'>>;
+/** Where players send the deposit; changes wait 48 h before players see them. */
+export type VenuePayees = ApiSchema<'VenuePayeesResponseDto'>;
+export type VenuePayee = ApiSchema<'VenuePayeeResponseDto'>;
+export type PublicPayee = ApiSchema<'PublicPayeeResponseDto'>;
+export type PayeeMethod = PublicPayee['method'];
+export type SchedulePayeeInput = ApiInput<ApiSchema<'SchedulePayeeDto'>>;
 export type CancelReservationByOwnerInput = ApiInput<ApiSchema<'CancelReservationByOwnerDto'>>;
 export type CreateOwnerReservationInput = ApiInput<ApiSchema<'CreateOwnerReservationDto'>>;
 export type CreateRecurringReservationInput = ApiInput<ApiSchema<'CreateRecurringReservationDto'>>;
@@ -115,6 +121,10 @@ export interface SevenRcOwnerApi {
   listBlockedPhones: (venueId: string) => Promise<BlockedPhone[]>;
   blockPhone: (venueId: string, input: BlockPhoneInput) => Promise<BlockedPhone>;
   unblockPhone: (venueId: string, blockedId: string) => Promise<BlockedPhone>;
+  getVenuePayees: (venueId: string) => Promise<VenuePayees>;
+  /** Saves new payment details; they apply after 48 h and the owner is emailed. */
+  scheduleVenuePayee: (venueId: string, input: SchedulePayeeInput) => Promise<VenuePayees>;
+  cancelVenuePayeeChange: (venueId: string) => Promise<VenuePayees>;
   completeReservation: (reservationId: string) => Promise<ReservationBase>;
   /**
    * Venue-side cancel; no cancellation window applies. With paid money the
@@ -518,6 +528,23 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
         apiPath('/7rc/venues/{venueId}/blocked-phones/{blockedId}', { venueId, blockedId }),
         { method: 'DELETE' },
       );
+    },
+    getVenuePayees(venueId) {
+      return request<VenuePayees>(apiPath('/7rc/venues/{venueId}/payee', { venueId }), {
+        method: 'GET',
+      });
+    },
+    scheduleVenuePayee(venueId, input) {
+      return request<VenuePayees>(apiPath('/7rc/venues/{venueId}/payee', { venueId }), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+    },
+    cancelVenuePayeeChange(venueId) {
+      return request<VenuePayees>(apiPath('/7rc/venues/{venueId}/payee/pending', { venueId }), {
+        method: 'DELETE',
+      });
     },
     completeReservation(reservationId) {
       return request<ReservationBase>(

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppBadge } from '@17suit/ui';
 import { getServerT } from '@/lib/i18n-server';
+import { PayeeBlock } from '@/components/payee-block';
 import { CancelReservation, ShareReservation } from '@/components/reservation-link-actions';
 import { asDepositPolicy, depositOutcomeLabel, policySummaryLines } from '@/lib/deposit-policy';
 import { fetchPublicReservation } from '@/lib/public-venue-api';
@@ -129,13 +130,15 @@ export default async function PublicReservationPage({ params }: PageProps) {
               })}
             </p>
           ) : null}
+          {reservation.venue.payee ? <PayeeBlock payee={reservation.venue.payee} t={t} /> : null}
           {instructions ? (
             <p className="m-0 whitespace-pre-line text-md text-text">{instructions}</p>
-          ) : (
+          ) : null}
+          {!reservation.venue.payee && !instructions ? (
             <p className="m-0 text-sm leading-[18px] text-muted">
               {t('reservationPage.noInstructions')}
             </p>
-          )}
+          ) : null}
           {reservation.holdExpiresAt ? (
             <p className="m-0 text-sm leading-[18px] text-muted">
               {t('reservationPage.holdUntil', {

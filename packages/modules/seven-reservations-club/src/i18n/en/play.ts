@@ -197,6 +197,19 @@ export const play = {
       PAST: 'Past',
     },
   },
+  payee: {
+    method: 'Pay with',
+    key: 'Key or account',
+    holderName: 'Holder',
+    methods: {
+      bre_b: 'Bre-B key',
+      nequi: 'Nequi',
+      daviplata: 'Daviplata',
+      bank_transfer: 'Bank transfer',
+    },
+    checkHolder:
+      'Before you confirm, your bank or Bre-B shows the account holder. If it is not {{holder}}, do not pay and contact the venue.',
+  },
   reservationPage: {
     title: 'Your booking | Seven Reservations Club',
     heading: 'Your booking',

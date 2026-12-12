@@ -52,6 +52,9 @@ export const errors = {
     'That block overlaps active reservations. Cancel them first or change the time.',
   depositRequiresVerification:
     'Deposits unlock once we verify your identity. Set the deposit to 0 for now.',
+  payeeUnchanged: 'Those payment details are already the active ones.',
+  payeeChangeInProgress: 'Another change was saved at the same time. Refresh and review it.',
+  payeeChangeNotFound: 'There is no pending change anymore. Refresh the page.',
   venueBookingCapReached:
     'This venue is not taking more online bookings for now. Contact the venue to book.',
   policyChanged:
