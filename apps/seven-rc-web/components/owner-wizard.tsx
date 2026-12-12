@@ -117,6 +117,7 @@ export function OwnerWizard({ signedIn = false }: { signedIn?: boolean }) {
 
       {step === 1 ? (
         <VenueStep
+          signedIn={signedIn}
           headingRef={headingRef}
           back={back}
           initial={draft.venue}
@@ -227,7 +228,13 @@ const venueSchema = z.object({
   city: z.string().trim().min(L.cityMin, 'wizard.errors.city').max(L.cityMax, 'wizard.errors.city'),
 });
 
-function VenueStep({ headingRef, back, initial, onSubmit }: StepProps<OwnerDraftVenue>) {
+function VenueStep({
+  signedIn,
+  headingRef,
+  back,
+  initial,
+  onSubmit,
+}: StepProps<OwnerDraftVenue> & { signedIn: boolean }) {
   const { t } = useTranslation('venue');
   const { control, handleSubmit, formState } = useForm<OwnerDraftVenue>({
     resolver: zodResolver(venueSchema),
@@ -284,7 +291,9 @@ function VenueStep({ headingRef, back, initial, onSubmit }: StepProps<OwnerDraft
           </div>
         )}
       />
-      <p className="m-0 text-sm leading-[18px] text-muted">{t('wizard.noAccountYet')}</p>
+      {signedIn ? null : (
+        <p className="m-0 text-sm leading-[18px] text-muted">{t('wizard.noAccountYet')}</p>
+      )}
     </StepForm>
   );
 }
@@ -597,7 +606,9 @@ function PreviewStep({
       >
         {t('wizard.preview.title')}
       </h1>
-      <p className="m-0 mt-xs text-md leading-[1.5] text-muted">{t('wizard.preview.body')}</p>
+      <p className="m-0 mt-xs text-md leading-[1.5] text-muted">
+        {signedIn ? t('wizard.preview.bodySignedIn') : t('wizard.preview.body')}
+      </p>
 
       <article className="mt-lg grid gap-md rounded-[var(--radius-lg)] border border-border-strong bg-background p-md">
         <div className="flex items-start justify-between gap-sm">

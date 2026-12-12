@@ -37,6 +37,31 @@ export const venue = {
     holdMinutes: 'Use between 5 and 1440 minutes (24 h).',
     cancellationWindowHours: 'Use between 0 and 168 hours (7 days).',
   },
+  depositPath: {
+    title: 'Take deposits',
+    intro:
+      'Optional. To ask players for a deposit, 17Suit confirms who you are and that the account is in your name.',
+    go: 'Go',
+    ready: '{{venue}} can ask for deposits. Set it up in Settings.',
+    state: { done: 'done', waiting: 'waiting', todo: 'to do' },
+    identity: {
+      title: '1. Verify your identity',
+      detail: 'A short WhatsApp video call; we answer within 24 hours.',
+      done: 'Verified as {{name}}.',
+    },
+    payee: {
+      title: '2. Payment details in your name',
+      detail: 'The account you get paid into, with you as the holder.',
+      waiting: 'Saved. They apply on {{when}} (we wait 48 hours for safety).',
+      done: 'Active and in your name.',
+      mismatch:
+        'The holder does not match your verified name. Change it, or write to us if it is your company’s account.',
+    },
+    deposits: {
+      title: '3. Ask for a deposit',
+      detail: 'Once both steps are done, pick the percentage in Settings.',
+    },
+  },
   ownerIdentity: {
     title: 'Verify your identity',
     intro:
@@ -122,6 +147,8 @@ export const venue = {
     paymentInstructions: {
       placeholder: 'E.g.: Send the receipt over WhatsApp after paying.',
       hint: 'Extra guidance shown with the payment details. The account itself goes in "Where players pay you".',
+      noAccount:
+        'Do not put numbers, keys or emails here: players will not see them. Use "Where players pay you", which warns you and waits 48 h before a change.',
     },
     depositPercent: {
       hintZero: 'With 0 %, every booking is confirmed instantly, without going through you.',
@@ -486,6 +513,7 @@ export const venue = {
     preview: {
       title: 'This is what players will see',
       body: 'Create your account to publish it and start taking bookings.',
+      bodySignedIn: 'Publish it to start taking bookings.',
       perSlot: '{{amount}} per slot',
       slotsSample: 'First slots',
       cta: 'Create account and publish',

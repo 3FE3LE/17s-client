@@ -88,7 +88,7 @@ export const owner = {
       },
       settings: {
         label: 'Settings',
-        description: 'Contact phone and, if you ask for a deposit, how to pay it.',
+        description: 'Contact phone and booking rules.',
       },
       publish: {
         label: 'Publish',

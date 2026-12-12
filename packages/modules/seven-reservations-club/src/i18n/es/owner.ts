@@ -91,7 +91,7 @@ export const owner: CatalogShape<typeof en> = {
       },
       settings: {
         label: 'Ajustes',
-        description: 'Teléfono de contacto y, si pides anticipo, cómo pagarlo.',
+        description: 'Teléfono de contacto y reglas de reserva.',
       },
       publish: {
         label: 'Publicar',

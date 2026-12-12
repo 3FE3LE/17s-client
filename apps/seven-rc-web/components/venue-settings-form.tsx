@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AppButton } from '@17suit/ui';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { looksLikePaymentAccount } from '@17suit/module-seven-reservations-club';
 import { z } from 'zod';
 import {
   HintedInput,
@@ -45,7 +46,13 @@ function buildSettingsSchema(countryCode: string, hadPhone: boolean) {
   return z
     .object({
       contactPhone: z.string(),
-      paymentInstructions: z.string().max(500),
+      paymentInstructions: z
+        .string()
+        .max(500)
+        .refine(
+          (value) => !looksLikePaymentAccount(value),
+          'settings.paymentInstructions.noAccount',
+        ),
       depositPercent: intInRange(0, 100, 'policyErrors.depositPercent'),
       depositFromMinutes: intInRange(0, 1440, 'policyErrors.depositFromMinutes'),
       holdMinutes: intInRange(5, 1440, 'policyErrors.holdMinutes'),
@@ -251,8 +258,9 @@ export function VenueSettingsForm({ venue }: { venue: OwnerVenue }) {
         <Controller
           control={control}
           name="paymentInstructions"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <TextAreaField
+              errorMessage={fieldState.error?.message ? t(fieldState.error.message) : null}
               label={t('policyFields.paymentInstructions')}
               name="paymentInstructions"
               value={field.value}

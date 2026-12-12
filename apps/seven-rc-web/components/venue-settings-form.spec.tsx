@@ -93,4 +93,13 @@ describe('VenueSettingsForm', () => {
     expect(await screen.findByText(/Deja un teléfono/)).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
   });
+
+  it('refuses an account in the free-text instructions and says where it goes', async () => {
+    render(<VenueSettingsForm venue={venue} />);
+    await replace('Instrucciones de pago', 'Nequi 300 123 4567');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar ajustes' }));
+
+    expect(await screen.findByText(/No pongas números, llaves ni correos aquí/)).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+  });
 });
