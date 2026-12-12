@@ -2412,8 +2412,8 @@ export interface components {
        */
       contactPhone?: string;
       /**
-       * @description Shown to players after booking (e.g. Bre-B / Nequi key)
-       * @example Llave Bre-B: @canchala70
+       * @description Shown to players after booking, e.g. how to send the receipt. No account, phone, key or email: those go in the payee.
+       * @example Envía el comprobante por WhatsApp después de pagar.
        */
       paymentInstructions?: string;
       /** @description Deposit % of slot price to hold a booking */
