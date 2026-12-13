@@ -150,4 +150,42 @@ describe('public venue page /c/[slug]', () => {
     ).rejects.toThrow('NEXT_REDIRECT /c/cancha-la-70?date=2026-11-24');
     expect(fetchPublicVenue).not.toHaveBeenCalled();
   });
+
+  it('hides past slots, shows the day price range and a readable phone', async () => {
+    const [day] = availability.pitches;
+    vi.mocked(fetchPublicVenueAvailability).mockResolvedValue({
+      currency: 'COP',
+      pitches: [
+        {
+          ...day,
+          slots: [
+            {
+              startAt: '2026-11-23T13:00:00.000Z',
+              endAt: '2026-11-23T14:00:00.000Z',
+              status: 'PAST',
+              priceMinor: 8000000,
+            },
+            ...(day?.slots ?? []),
+            {
+              startAt: '2026-11-24T00:00:00.000Z',
+              endAt: '2026-11-24T01:00:00.000Z',
+              status: 'AVAILABLE',
+              priceMinor: 12000000,
+            },
+          ],
+        },
+      ],
+    } as never);
+    const html = renderToStaticMarkup(
+      await PublicVenuePage({
+        params: Promise.resolve({ slug: 'cancha-la-70' }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(html).not.toContain('Pasado');
+    expect(html).toContain('No mostramos los horarios que ya pasaron.');
+    expect(html).toMatch(/De \$\s?80\.000 a \$\s?120\.000 por turno, según la hora/);
+    expect(html).toContain('+57 300 123 4567');
+  });
 });

@@ -17,6 +17,8 @@ import {
   formatTime,
   safeTimeZone,
   sportLabel,
+  formatPhoneDisplay,
+  slotPriceRange,
 } from '@/lib/seven-rc-format';
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -99,6 +101,13 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
     noShowDeposit: asDepositPolicy(policyPitch?.noShowDeposit ?? venue.noShowDeposit),
     conditionsText: policyPitch?.conditionsText ?? venue.conditionsText ?? null,
   };
+  // A hold never outlives the start of the turn (server holdExpiry), and inside the
+  // cancellation window the player can no longer cancel online.
+  const minutesToStart = selectedSlot
+    ? Math.max(Math.floor((Date.parse(selectedSlot.startAt) - Date.now()) / 60_000), 0)
+    : 0;
+  const cancelWindowPassed =
+    selectedSlot !== undefined && minutesToStart < policy.cancellationWindowHours * 60;
   const conflictRaw = Array.isArray(conflict) ? conflict[0] : conflict;
   const conflictKey = isSlotConflictErrorKey(conflictRaw) ? conflictRaw : null;
   const hadConflict = conflictRaw === '1' || conflictKey !== null;
@@ -119,7 +128,7 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
           <p className="m-0 text-sm leading-[18px] text-muted">
             {t('venuePage.contact')}{' '}
             <a href={`tel:${venue.contactPhone}`} className="underline">
-              {venue.contactPhone}
+              {formatPhoneDisplay(venue.contactPhone)}
             </a>
           </p>
         ) : null}
@@ -153,25 +162,33 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
           <p className="m-0 text-sm leading-[18px] text-muted">{t('venuePage.noPitches')}</p>
         ) : (
           <ul className="m-0 grid list-none gap-sm p-0 sm:grid-cols-2">
-            {venue.pitches.map((pitch) => (
-              <li
-                key={pitch.id}
-                className="grid gap-xs rounded-[var(--radius-lg)] border border-border-default p-md"
-              >
-                <p className="m-0 font-arvo text-md leading-[1.3] text-text">{pitch.name}</p>
-                <p className="m-0 text-sm leading-[18px] text-muted">
-                  {t('venuePage.pitchMeta', {
-                    sport: sportLabel(pitch.sportType, t),
-                    duration: formatDuration(pitch.slotDurationMinutes),
-                  })}
-                </p>
-                <p className="m-0 text-sm leading-[18px] text-text">
-                  {t('venuePage.perSlot', {
-                    price: formatMoneyMinor(pitch.basePriceMinor, venue.currency, locale),
-                  })}
-                </p>
-              </li>
-            ))}
+            {venue.pitches.map((pitch) => {
+              const range = slotPriceRange(
+                availability.pitches.find((day) => day.pitchId === pitch.id)?.slots ?? [],
+              );
+              const money = (minor: number) => formatMoneyMinor(minor, venue.currency, locale);
+              return (
+                <li
+                  key={pitch.id}
+                  className="grid gap-xs rounded-[var(--radius-lg)] border border-border-default p-md"
+                >
+                  <p className="m-0 font-arvo text-md leading-[1.3] text-text">{pitch.name}</p>
+                  <p className="m-0 text-sm leading-[18px] text-muted">
+                    {t('venuePage.pitchMeta', {
+                      sport: sportLabel(pitch.sportType, t),
+                      duration: formatDuration(pitch.slotDurationMinutes),
+                    })}
+                  </p>
+                  <p className="m-0 text-sm leading-[18px] text-text">
+                    {range && range.min !== range.max
+                      ? t('venuePage.priceRange', { min: money(range.min), max: money(range.max) })
+                      : t('venuePage.perSlot', {
+                          price: money(range?.min ?? pitch.basePriceMinor),
+                        })}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -214,64 +231,78 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
         {availability.pitches.length === 0 ? (
           <p className="m-0 text-sm leading-[18px] text-muted">{t('venuePage.noPitchesToShow')}</p>
         ) : (
-          availability.pitches.map((pitch) => (
-            <article key={pitch.pitchId} className="grid gap-sm">
-              <h3 className="m-0 font-arvo text-md leading-[1.3] text-text">
-                {pitch.pitchName} · {sportLabel(pitch.sportType, t)}
-              </h3>
-              {pitch.slots.length === 0 ? (
-                <p className="m-0 text-sm leading-[18px] text-muted">{t('venuePage.noSlots')}</p>
-              ) : (
-                <ul className="m-0 grid list-none gap-xs p-0">
-                  {pitch.slots.map((slot) => {
-                    const free = slot.status === 'AVAILABLE';
-                    return (
-                      <li
-                        key={slot.startAt}
-                        className="flex items-center justify-between gap-sm rounded-[var(--radius-md)] border border-border-default px-md py-sm"
-                      >
-                        <span className={free ? 'text-md text-text' : 'text-md text-muted'}>
-                          <time dateTime={slot.startAt}>
-                            {formatTime(slot.startAt, timeZone, locale)}
-                          </time>
-                          {' · '}
-                          {formatMoneyMinor(slot.priceMinor, availability.currency, locale)}
-                        </span>
-                        {free ? (
-                          <a
-                            href={`?${new URLSearchParams({
-                              date,
-                              slot: `${pitch.pitchId}|${slot.startAt}`,
-                            }).toString()}#book`}
-                            aria-current={
-                              selectedSlot?.startAt === slot.startAt &&
-                              selectedPitch?.pitchId === pitch.pitchId
-                                ? 'true'
-                                : undefined
-                            }
-                            className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-border-strong px-md text-sm font-bold text-text"
+          availability.pitches.map((pitch) => {
+            // Past turns cannot be booked; listing them pushed today's free ones off screen.
+            const upcoming = pitch.slots.filter((slot) => slot.status !== 'PAST');
+            const hidPast = upcoming.length < pitch.slots.length;
+            return (
+              <article key={pitch.pitchId} className="grid gap-sm">
+                <h3 className="m-0 font-arvo text-md leading-[1.3] text-text">
+                  {pitch.pitchName} · {sportLabel(pitch.sportType, t)}
+                </h3>
+                {upcoming.length === 0 ? (
+                  <p className="m-0 text-sm leading-[18px] text-muted">
+                    {hidPast ? t('venuePage.dayOver') : t('venuePage.noSlots')}
+                  </p>
+                ) : (
+                  <>
+                    {hidPast ? (
+                      <p className="m-0 text-sm leading-[18px] text-muted">
+                        {t('venuePage.pastHidden')}
+                      </p>
+                    ) : null}
+                    <ul className="m-0 grid list-none gap-xs p-0">
+                      {upcoming.map((slot) => {
+                        const free = slot.status === 'AVAILABLE';
+                        return (
+                          <li
+                            key={slot.startAt}
+                            className="flex items-center justify-between gap-sm rounded-[var(--radius-md)] border border-border-default px-md py-sm"
                           >
-                            {t('venuePage.book')}
-                            <span className="sr-only">
-                              {' '}
-                              {t('venuePage.bookSr', {
-                                pitch: pitch.pitchName,
-                                time: formatTime(slot.startAt, timeZone, locale),
-                              })}
+                            <span className={free ? 'text-md text-text' : 'text-md text-muted'}>
+                              <time dateTime={slot.startAt}>
+                                {formatTime(slot.startAt, timeZone, locale)}
+                              </time>
+                              {' · '}
+                              {formatMoneyMinor(slot.priceMinor, availability.currency, locale)}
                             </span>
-                          </a>
-                        ) : (
-                          <AppBadge variant={SLOT_STATUS_VARIANT[slot.status]}>
-                            {t(`venuePage.status.${slot.status}`)}
-                          </AppBadge>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </article>
-          ))
+                            {free ? (
+                              <a
+                                href={`?${new URLSearchParams({
+                                  date,
+                                  slot: `${pitch.pitchId}|${slot.startAt}`,
+                                }).toString()}#book`}
+                                aria-current={
+                                  selectedSlot?.startAt === slot.startAt &&
+                                  selectedPitch?.pitchId === pitch.pitchId
+                                    ? 'true'
+                                    : undefined
+                                }
+                                className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-border-strong px-md text-sm font-bold text-text"
+                              >
+                                {t('venuePage.book')}
+                                <span className="sr-only">
+                                  {' '}
+                                  {t('venuePage.bookSr', {
+                                    pitch: pitch.pitchName,
+                                    time: formatTime(slot.startAt, timeZone, locale),
+                                  })}
+                                </span>
+                              </a>
+                            ) : (
+                              <AppBadge variant={SLOT_STATUS_VARIANT[slot.status]}>
+                                {t(`venuePage.status.${slot.status}`)}
+                              </AppBadge>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                )}
+              </article>
+            );
+          })
         )}
       </section>
 
@@ -292,7 +323,8 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
               availability.currency,
               locale,
             )}
-            holdMinutes={policy.holdMinutes}
+            holdMinutes={Math.min(policy.holdMinutes, minutesToStart)}
+            cancelWindowPassed={cancelWindowPassed}
             policy={policy}
             policyVersion={venue.policyVersion}
           />
