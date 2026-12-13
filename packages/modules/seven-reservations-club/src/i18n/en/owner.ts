@@ -51,6 +51,13 @@ export const owner = {
     lateCancels_other: '{{count}} late cancellations',
   },
   page: {
+    views: {
+      label: 'Panel sections',
+      today: 'Today',
+      bookings: 'Bookings',
+      setup: 'Settings',
+      pitches: 'Pitches',
+    },
     title: 'My venue',
     loadingAccount: 'Loading your account…',
     loadingAccountLabel: 'Loading your account',
@@ -112,9 +119,6 @@ export const owner = {
       payment: 'payment details that passed the 48 h wait (a deposit is set)',
     },
     config: {
-      title: 'Settings',
-      startHere: 'Start here',
-      incomplete: 'Incomplete',
       pitchesLoadError: 'Could not load the pitches.',
       loadingPitches: 'Loading pitches',
       noPitch: 'Add a pitch to set its price and hours.',

@@ -4,7 +4,7 @@ import { useTranslation } from '@17suit/i18n/react';
 import type { TranslateFn } from '@17suit/i18n';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   AppBadge,
@@ -36,6 +36,13 @@ import { PitchActiveToggle } from '@/components/pitch-active-toggle';
 import { SlotDurationForm } from '@/components/slot-duration-form';
 import { VenueSettingsForm } from '@/components/venue-settings-form';
 import { DepositPathCard } from '@/components/deposit-path-card';
+import {
+  OwnerViewNav,
+  PITCH_TARGETS,
+  readViewParam,
+  writeViewParam,
+  type OwnerView,
+} from '@/components/owner-view-nav';
 import { VenuePayeeForm } from '@/components/venue-payee-form';
 import { PitchBlocksSection } from '@/components/pitch-blocks';
 import { customerLabel } from '@/lib/owner-reservation-view';
@@ -179,8 +186,10 @@ function OwnerWorkspace() {
     Record<string, { reservation: VenueReservation; outcome: SettledOutcome }>
   >({});
 
-  const configRef = useRef<HTMLDetailsElement | null>(null);
-  const [configOpen, setConfigOpen] = useState<boolean | null>(null);
+  // The panel is split in views (Hoy, Reservas, Ajustes, Canchas); one page held
+  // everything and ran ~14,700 px on a phone. The view lives in ?view= so a
+  // refresh or a link keeps it; null follows setup (Ajustes while incomplete).
+  const [explicitView, setExplicitView] = useState<OwnerView | null>(readViewParam);
   const [configPitchId, setConfigPitchId] = useState<string | null>(null);
 
   const pitchesReady = pitchesQuery.data !== undefined;
@@ -280,16 +289,28 @@ function OwnerWorkspace() {
 
   // Last known setup state, adjusted during render. It holds steady while queries load,
   // and hands Configuración back to automatic open/closed when setup starts or finishes.
-  const [setup, setSetup] = useState({ venueId, needed: false, finished: false });
-  if (setupKnown && (setup.venueId !== venueId || setup.needed !== setupIncomplete)) {
+  const [setup, setSetup] = useState({ venueId, known: false, needed: false, finished: false });
+  if (
+    setupKnown &&
+    (!setup.known || setup.venueId !== venueId || setup.needed !== setupIncomplete)
+  ) {
+    const sameVenue = setup.known && setup.venueId === venueId;
     setSetup({
       venueId,
+      known: true,
       needed: setupIncomplete,
-      finished: setup.venueId === venueId && setup.needed && !setupIncomplete,
+      finished: sameVenue && setup.needed && !setupIncomplete,
     });
-    if (setup.needed !== setupIncomplete) setConfigOpen(null);
+    // Starting or finishing setup hands the view back to the default; the first
+    // reading after load does not, so ?view= from the URL survives a refresh.
+    if (sameVenue && setup.needed !== setupIncomplete) setExplicitView(null);
   }
   const needsSetup = setup.needed;
+  const view: OwnerView = explicitView ?? (needsSetup ? 'setup' : 'today');
+  function showView(next: OwnerView) {
+    setExplicitView(next);
+    writeViewParam(next);
+  }
 
   const horizonEnd = addDaysToDateKey(todayKey, horizonDays);
   // Shortening the horizon does not cancel requests already made past it: those still
@@ -330,10 +351,9 @@ function OwnerWorkspace() {
 
   /** Opens Configuración and moves focus to the form that completes a step. */
   function goToSetup(targetId: string, pitchId?: string) {
-    if (configRef.current) configRef.current.open = true;
-    // Commit first: switching pitch remounts the form whose heading receives focus.
+    // Commit first: the view and the pitch must be mounted before their heading takes focus.
     flushSync(() => {
-      setConfigOpen(true);
+      showView(PITCH_TARGETS.has(targetId) ? 'pitches' : 'setup');
       if (pitchId) setConfigPitchId(pitchId);
     });
     if (targetId === 'crear-complejo-title') {
@@ -461,11 +481,20 @@ function OwnerWorkspace() {
 
       {setupIncomplete ? <SetupChecklist items={setupItems} onGo={goToSetup} /> : null}
 
-      {selectedVenue ? <DepositPathCard venue={selectedVenue} onGo={goToSetup} /> : null}
+      {setup.finished && setup.venueId === venueId ? (
+        <p
+          ref={focusOnMount}
+          tabIndex={-1}
+          className="m-0 inline-flex items-center gap-sm text-md leading-[1.5] text-text"
+        >
+          <CheckCircle2 size={18} aria-hidden className="text-success" />
+          {t('page.setup.finished')}
+        </p>
+      ) : null}
 
-      <IntegrationNotice items={integrationsQuery.data ?? []} />
+      <OwnerViewNav view={view} onSelect={showView} />
 
-      {selectedVenue ? (
+      {selectedVenue && view === 'today' ? (
         <>
           <section aria-labelledby={PENDING_HEADING_ID} className="grid gap-md">
             <SectionHeader
@@ -616,7 +645,19 @@ function OwnerWorkspace() {
             )}
           </section>
 
-          <section aria-labelledby="proximos-title" className="mt-lg grid gap-md">
+          <OwnerBalances
+            key={selectedVenue.id}
+            venueId={selectedVenue.id}
+            timeZone={timeZone}
+            todayKey={todayKey}
+            onRecordPayment={(reservation) => openPayment(reservation, 'agenda')}
+          />
+        </>
+      ) : null}
+
+      {selectedVenue && view === 'bookings' ? (
+        <>
+          <section aria-labelledby="proximos-title" className="grid gap-md">
             <SectionHeader
               id="proximos-title"
               title={t('page.upcoming.title')}
@@ -681,65 +722,31 @@ function OwnerWorkspace() {
             )}
           </section>
 
-          <OwnerBalances
-            key={selectedVenue.id}
-            venueId={selectedVenue.id}
-            timeZone={timeZone}
-            todayKey={todayKey}
-            onRecordPayment={(reservation) => openPayment(reservation, 'agenda')}
-          />
+          {pitchesReady ? (
+            <>
+              <OwnerReservationSection
+                key={`reserva-${selectedVenue.id}`}
+                venue={selectedVenue}
+                pitches={pitches}
+                timeZone={timeZone}
+                todayKey={todayKey}
+              />
+              <PitchBlocksSection
+                key={selectedVenue.id}
+                pitches={pitches}
+                timeZone={timeZone}
+                todayKey={todayKey}
+              />
+            </>
+          ) : null}
         </>
       ) : null}
 
-      {setup.finished && setup.venueId === venueId ? (
-        <p
-          ref={focusOnMount}
-          tabIndex={-1}
-          className="m-0 mt-lg inline-flex items-center gap-sm text-md leading-[1.5] text-text"
-        >
-          <CheckCircle2 size={18} aria-hidden className="text-success" />
-          {t('page.setup.finished')}
-        </p>
-      ) : null}
-
-      {selectedVenue && pitchesReady ? (
-        <OwnerReservationSection
-          key={`reserva-${selectedVenue.id}`}
-          venue={selectedVenue}
-          pitches={pitches}
-          timeZone={timeZone}
-          todayKey={todayKey}
-        />
-      ) : null}
-
-      {selectedVenue && pitchesReady ? (
-        <PitchBlocksSection
-          key={selectedVenue.id}
-          pitches={pitches}
-          timeZone={timeZone}
-          todayKey={todayKey}
-        />
-      ) : null}
-
-      <details
-        ref={configRef}
-        open={configOpen ?? needsSetup}
-        onToggle={(event) => setConfigOpen(event.currentTarget.open)}
-        className="mt-lg rounded-[var(--radius-lg)] border border-border-strong"
-      >
-        <summary className="flex min-h-12 cursor-pointer items-center gap-sm px-md text-text">
-          <h2 className="m-0 font-arvo text-lg leading-[1.3] text-text">
-            {t('page.config.title')}
-          </h2>
-          {needsSetup ? (
-            <AppBadge variant="warning">
-              {venues.length === 0 ? t('page.config.startHere') : t('page.config.incomplete')}
-            </AppBadge>
-          ) : null}
-        </summary>
-        <div className="grid gap-xl border-t border-border-default p-md">
+      {view === 'setup' ? (
+        <div className="grid gap-xl">
           {selectedVenue ? (
             <>
+              <DepositPathCard venue={selectedVenue} onGo={goToSetup} />
               <VenueIdentityForm key={`identity-${selectedVenue.id}`} venue={selectedVenue} />
               <VenueSettingsForm key={selectedVenue.id} venue={selectedVenue} />
               <VenuePayeeForm key={`payee-${selectedVenue.id}`} venue={selectedVenue} />
@@ -748,32 +755,33 @@ function OwnerWorkspace() {
                 venue={selectedVenue}
                 missing={publishMissing}
               />
-              <PitchConfig
-                venueId={selectedVenue.id}
-                venue={selectedVenue}
-                currency={selectedVenue.currency}
-                pitches={pitches}
-                selectedId={configPitchId}
-                onSelect={setConfigPitchId}
-                isLoading={pitchesQuery.isLoading}
-                error={
-                  pitchesQuery.error && !pitchesReady
-                    ? describeError(pitchesQuery.error, t('page.config.pitchesLoadError'))
-                    : null
-                }
-                onRetry={() => void pitchesQuery.refetch()}
-              />
-              <CreatePitchForm venueId={selectedVenue.id} venueName={selectedVenue.name} />
             </>
           ) : null}
-          <CreateVenueForm
-            onCreated={(id) => {
-              setExplicitVenueId(id);
-              setConfigOpen(true);
-            }}
-          />
+          <IntegrationNotice items={integrationsQuery.data ?? []} />
+          <CreateVenueForm onCreated={(id) => setExplicitVenueId(id)} />
         </div>
-      </details>
+      ) : null}
+
+      {selectedVenue && view === 'pitches' ? (
+        <div className="grid gap-xl">
+          <PitchConfig
+            venueId={selectedVenue.id}
+            venue={selectedVenue}
+            currency={selectedVenue.currency}
+            pitches={pitches}
+            selectedId={configPitchId}
+            onSelect={setConfigPitchId}
+            isLoading={pitchesQuery.isLoading}
+            error={
+              pitchesQuery.error && !pitchesReady
+                ? describeError(pitchesQuery.error, t('page.config.pitchesLoadError'))
+                : null
+            }
+            onRetry={() => void pitchesQuery.refetch()}
+          />
+          <CreatePitchForm venueId={selectedVenue.id} venueName={selectedVenue.name} />
+        </div>
+      ) : null}
 
       {actions.dialogs}
     </AppFrame>

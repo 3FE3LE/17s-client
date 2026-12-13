@@ -49,7 +49,7 @@ function StepIcon({ state }: { state: StepState }) {
     <span
       aria-hidden
       className={cx(
-        'h-[18px] w-[18px] rounded-full border-2',
+        'block h-[18px] w-[18px] rounded-full border-2',
         state === 'waiting' ? 'border-dashed border-feedback-warning' : 'border-border-strong',
       )}
     />
