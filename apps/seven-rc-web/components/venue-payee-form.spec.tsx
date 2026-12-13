@@ -14,7 +14,7 @@ vi.mock('@/lib/owner-queries', () => ({
 
 import { VenuePayeeForm } from './venue-payee-form';
 
-const VENUE = { id: 'v1', timezone: 'America/Bogota' };
+const VENUE = { id: 'v1', timezone: 'America/Bogota', trustLevel: 'verified' as const };
 const PENDING = {
   id: 'p2',
   method: 'nequi',
@@ -73,5 +73,15 @@ describe('VenuePayeeForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar este cambio' }));
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Cambio cancelado/)).toBeTruthy();
+  });
+
+  it('tells a new venue its first payment details apply right away', () => {
+    render(<VenuePayeeForm venue={{ ...VENUE, trustLevel: 'new' }} />);
+    expect(screen.getByText(/Tus primeros datos de pago aplican al guardarlos/)).toBeTruthy();
+  });
+
+  it('keeps the 48 h notice for a verified venue', () => {
+    render(<VenuePayeeForm venue={VENUE} />);
+    expect(screen.getByText(/aplican 48 horas después de guardarlos/)).toBeTruthy();
   });
 });

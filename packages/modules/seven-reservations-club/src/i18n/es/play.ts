@@ -177,6 +177,9 @@ export const play: CatalogShape<typeof en> = {
     contact: 'Contacto:',
     trustNew: 'Nuevo en 7RC',
     trustNewHint: 'Este complejo aún no está verificado. Reserva aquí y paga en el complejo.',
+    trustVerified: 'Dueño verificado',
+    trustVerifiedHint:
+      '17Suit confirmó la identidad del dueño y que la cuenta de pago está a su nombre.',
     conditionsChanged:
       'El complejo cambió sus condiciones mientras reservabas. Revísalas y confirma de nuevo.',
     conflict: 'Otra persona acaba de reservar ese horario. Actualizamos la lista: elige otro.',

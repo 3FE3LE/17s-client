@@ -122,6 +122,11 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
             <AppBadge variant="neutral">{t('venuePage.trustNew')}</AppBadge>
             {t('venuePage.trustNewHint')}
           </p>
+        ) : venue.trustLevel === 'identity_verified' || venue.trustLevel === 'verified' ? (
+          <p className="m-0 flex flex-wrap items-center gap-xs text-sm leading-[18px] text-muted">
+            <AppBadge variant="success">{t('venuePage.trustVerified')}</AppBadge>
+            {t('venuePage.trustVerifiedHint')}
+          </p>
         ) : null}
         {venue.address ? <p className="m-0 text-md text-muted">{venue.address}</p> : null}
         {venue.contactPhone ? (

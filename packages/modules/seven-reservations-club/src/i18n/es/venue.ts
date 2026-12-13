@@ -122,6 +122,8 @@ export const venue: CatalogShape<typeof en> = {
     keyHint: 'Para transferencia, incluye banco, tipo y número de cuenta.',
     holderName: 'Titular de la cuenta',
     holderHint: 'Como el banco se lo muestra a quien paga.',
+    firstNotice:
+      'Tus primeros datos de pago aplican al guardarlos. Después, cada cambio espera 48 horas y te avisamos por correo.',
     waitNotice:
       'Por tu seguridad, los datos nuevos aplican 48 horas después de guardarlos y te avisamos por correo. Mientras tanto los jugadores siguen viendo los actuales.',
     save: 'Guardar datos de pago',

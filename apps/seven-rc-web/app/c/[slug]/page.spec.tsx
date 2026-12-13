@@ -188,4 +188,19 @@ describe('public venue page /c/[slug]', () => {
     expect(html).toMatch(/De \$\s?80\.000 a \$\s?120\.000 por turno, según la hora/);
     expect(html).toContain('+57 300 123 4567');
   });
+
+  it('shows a verified owner badge once the venue passed identity', async () => {
+    vi.mocked(fetchPublicVenue).mockResolvedValue({
+      ...venue,
+      trustLevel: 'identity_verified',
+    } as never);
+    const html = renderToStaticMarkup(
+      await PublicVenuePage({
+        params: Promise.resolve({ slug: 'cancha-la-70' }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(html).toContain('Dueño verificado');
+    expect(html).not.toContain('Nuevo en 7RC');
+  });
 });

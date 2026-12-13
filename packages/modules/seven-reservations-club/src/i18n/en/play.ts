@@ -175,6 +175,9 @@ export const play = {
     contact: 'Contact:',
     trustNew: 'New on 7RC',
     trustNewHint: 'This venue has not been verified yet. Book here and pay at the venue.',
+    trustVerified: 'Verified owner',
+    trustVerifiedHint:
+      '17Suit confirmed the owner’s identity and that the payment account is in their name.',
     conditionsChanged:
       'The venue changed its conditions while you were booking. Review them and confirm again.',
     conflict: 'Someone else just booked that time. We updated the list: pick another.',
