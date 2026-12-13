@@ -19,6 +19,7 @@ const PROPS: GuestBookingFormProps = {
   depositPercent: 0,
   depositLabel: '$0',
   holdMinutes: 30,
+  cancelWindowPassed: false,
   policyVersion: 2,
   policy: {
     cancellationWindowHours: 24,
@@ -118,5 +119,18 @@ describe('GuestBookingForm', () => {
     expect(text).toContain('hasta 24 horas antes del turno');
     expect(text).toContain('Si cancelas tarde: el complejo conserva el anticipo.');
     expect(text).toContain('Llegar 10 min antes.');
+  });
+
+  it('warns before booking when online cancellation already closed', () => {
+    render(<GuestBookingForm {...PROPS} cancelWindowPassed />);
+    expect(screen.getByText(/ya pasó el plazo para cancelar en línea/)).toBeTruthy();
+    expect(screen.queryByText(/Puedes cancelar en línea hasta/)).toBeNull();
+  });
+
+  it('shows the phone example as a hint, not as a value', () => {
+    render(<GuestBookingForm {...PROPS} />);
+    const phone = screen.getByLabelText<HTMLInputElement>('Tu teléfono o WhatsApp');
+    expect(phone.placeholder).toBe('');
+    expect(screen.getByText(/Ej\.: 300 123 4567/)).toBeTruthy();
   });
 });

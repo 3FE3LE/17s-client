@@ -13,7 +13,8 @@ import {
   formatLongDate,
   formatMoneyMinor,
   formatSlotWhen,
-  formatTime,
+  formatTimeBeforePeriod,
+  formatPhoneDisplay,
   reservationStatus,
   safeTimeZone,
   sportLabel,
@@ -146,7 +147,7 @@ export default async function PublicReservationPage({ params }: PageProps) {
                   dateKeyInTimeZone(reservation.holdExpiresAt, timeZone),
                   locale,
                 ),
-                time: formatTime(reservation.holdExpiresAt, timeZone, locale),
+                time: formatTimeBeforePeriod(reservation.holdExpiresAt, timeZone, locale),
               })}
             </p>
           ) : null}
@@ -194,7 +195,7 @@ export default async function PublicReservationPage({ params }: PageProps) {
                     dateKeyInTimeZone(reservation.cancellableUntil, timeZone),
                     locale,
                   ),
-                  time: formatTime(reservation.cancellableUntil, timeZone, locale),
+                  time: formatTimeBeforePeriod(reservation.cancellableUntil, timeZone, locale),
                 })}
               </p>
               <CancelReservation slug={venueSlug} token={token} />
@@ -206,8 +207,10 @@ export default async function PublicReservationPage({ params }: PageProps) {
                   dateKeyInTimeZone(reservation.cancellableUntil, timeZone),
                   locale,
                 ),
-                time: formatTime(reservation.cancellableUntil, timeZone, locale),
-                phone: phone ? t('reservationPage.cancelClosedPhone', { phone }) : '',
+                time: formatTimeBeforePeriod(reservation.cancellableUntil, timeZone, locale),
+                phone: phone
+                  ? t('reservationPage.cancelClosedPhone', { phone: formatPhoneDisplay(phone) })
+                  : '',
               })}
             </p>
           )}
@@ -232,7 +235,7 @@ export default async function PublicReservationPage({ params }: PageProps) {
           <p className="m-0 text-sm leading-[18px] text-muted">
             {t('reservationPage.questions')}{' '}
             <a href={`tel:${phone}`} className="underline">
-              {phone}
+              {formatPhoneDisplay(phone)}
             </a>
           </p>
         ) : null}

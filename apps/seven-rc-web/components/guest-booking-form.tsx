@@ -23,6 +23,8 @@ export interface GuestBookingFormProps {
   depositPercent: number;
   depositLabel: string;
   holdMinutes: number;
+  /** The turn starts inside the cancellation window: online cancel is already closed. */
+  cancelWindowPassed: boolean;
   /** Venue conditions version the visitor saw; the server rejects the booking if it moved. */
   policyVersion: number;
   /** Conditions of this pitch, shown before the player confirms. */
@@ -130,10 +132,17 @@ export function GuestBookingForm(props: GuestBookingFormProps) {
         <h3 id="condiciones-titulo" className="m-0 text-sm font-bold leading-[18px] text-text">
           {t('guestForm.conditionsTitle')}
         </h3>
+        {props.cancelWindowPassed ? (
+          <p className="m-0 text-sm font-bold leading-[18px] text-text">
+            {t('guestForm.lateBooking')}
+          </p>
+        ) : null}
         <ul className="m-0 grid list-disc gap-[2px] pl-md text-sm leading-[18px] text-muted">
-          {policySummaryLines(props.policy, t).map((line) => (
-            <li key={line}>{line}</li>
-          ))}
+          {policySummaryLines(props.policy, t)
+            .slice(props.cancelWindowPassed ? 1 : 0)
+            .map((line) => (
+              <li key={line}>{line}</li>
+            ))}
         </ul>
         {props.policy.conditionsText?.trim() ? (
           <p className="m-0 whitespace-pre-line text-sm leading-[18px] text-text">
@@ -175,7 +184,6 @@ export function GuestBookingForm(props: GuestBookingFormProps) {
               autoComplete="tel"
               inputMode="tel"
               spellCheck={false}
-              placeholder="+57 300 123 4567"
               errorMessage={
                 fieldMessage(fieldState.error?.message, t) ?? state.fieldErrors.phone ?? null
               }

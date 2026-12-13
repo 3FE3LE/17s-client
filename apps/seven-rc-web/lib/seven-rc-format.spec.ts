@@ -5,6 +5,8 @@ import {
   dateKeyInTimeZone,
   DEFAULT_TIMEZONE,
   formatDuration,
+  formatPhoneDisplay,
+  formatTimeBeforePeriod,
   formatMoneyMinor,
   formatUpdatedAgo,
   hourInTimeZone,
@@ -128,5 +130,20 @@ describe('formatUpdatedAgo', () => {
     [now + 60_000, 'Actualizado hace un momento'],
   ])('updatedAt=%i', (updatedAt, expected) => {
     expect(formatUpdatedAgo(updatedAt, now, tEs)).toBe(expected);
+  });
+});
+
+describe('formatTimeBeforePeriod', () => {
+  it('drops the abbreviation dot so the sentence period is not doubled', () => {
+    const time = formatTimeBeforePeriod('2026-12-12T21:39:00.000Z', 'America/Bogota', 'es');
+    expect(`a las ${time}.`).not.toMatch(/\.\.$/);
+    expect(time).toMatch(/^4:39/);
+  });
+});
+
+describe('formatPhoneDisplay', () => {
+  it('groups a Colombian mobile and leaves other numbers alone', () => {
+    expect(formatPhoneDisplay('+573001234567')).toBe('+57 300 123 4567');
+    expect(formatPhoneDisplay('+14155550100')).toBe('+14155550100');
   });
 });

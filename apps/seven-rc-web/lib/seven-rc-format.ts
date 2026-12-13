@@ -277,3 +277,27 @@ export function zonedTimeToInstant(dateKey: string, time: string, timeZone: stri
   const first = wall - offsetAt(wall);
   return new Date(wall - offsetAt(first));
 }
+
+/**
+ * A time that closes a sentence. es-CO writes "4:39 p. m.", so "a las {{time}}."
+ * read "p. m.."; the sentence's own period stands in for the abbreviation's.
+ */
+export function formatTimeBeforePeriod(instant: string, timeZone: string, locale: string): string {
+  return formatTime(instant, timeZone, locale).replace(/\.$/, '');
+}
+
+/** "+573001234567" → "+57 300 123 4567"; other numbers stay as stored. */
+export function formatPhoneDisplay(e164: string): string {
+  const colombia = /^\+57(3\d{2})(\d{3})(\d{4})$/.exec(e164);
+  if (colombia) return `+57 ${colombia[1]} ${colombia[2]} ${colombia[3]}`;
+  return e164;
+}
+
+/** Lowest and highest price of a day's slots, or null when the day has none. */
+export function slotPriceRange(
+  slots: { priceMinor: number }[],
+): { min: number; max: number } | null {
+  if (slots.length === 0) return null;
+  const prices = slots.map((slot) => slot.priceMinor);
+  return { min: Math.min(...prices), max: Math.max(...prices) };
+}
