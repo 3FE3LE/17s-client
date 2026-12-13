@@ -119,6 +119,8 @@ export const venue = {
     keyHint: 'For a bank transfer, include bank, account type and number.',
     holderName: 'Account holder',
     holderHint: 'As the bank shows it to the payer.',
+    firstNotice:
+      'Your first payment details apply as soon as you save them. After that, each change waits 48 hours and we email you.',
     waitNotice:
       'For your safety, new details apply 48 hours after you save them, and we email you. Until then players keep seeing the current ones.',
     save: 'Save payment details',

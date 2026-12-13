@@ -81,7 +81,11 @@ function PayeeSummary({ payee }: { payee: VenuePayee }) {
  * and the owner gets a push and an email, so a stolen account cannot divert
  * payments unnoticed.
  */
-export function VenuePayeeForm({ venue }: { venue: Pick<OwnerVenue, 'id' | 'timezone'> }) {
+export function VenuePayeeForm({
+  venue,
+}: {
+  venue: Pick<OwnerVenue, 'id' | 'timezone' | 'trustLevel'>;
+}) {
   const { t, i18n } = useTranslation('venue');
   const payees = useVenuePayeesQuery(venue.id);
   const schedule = useScheduleVenuePayeeMutation(venue.id);
@@ -242,7 +246,8 @@ export function VenuePayeeForm({ venue }: { venue: Pick<OwnerVenue, 'id' | 'time
           />
         </div>
         <p className="m-0 max-w-[var(--container-measure)] text-sm leading-[18px] text-muted">
-          {t('payee.waitNotice')}
+          {/* Server firstPayeeAppliesNow: a new venue's first payee skips the wait. */}
+          {venue.trustLevel === 'new' && !active ? t('payee.firstNotice') : t('payee.waitNotice')}
         </p>
         <div className="grid gap-sm sm:max-w-[280px]">
           <AppButton type="submit" disabled={saving}>
