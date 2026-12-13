@@ -54,6 +54,13 @@ export const owner: CatalogShape<typeof en> = {
     lateCancels_other: '{{count}} cancelaciones tardías',
   },
   page: {
+    views: {
+      label: 'Secciones del panel',
+      today: 'Hoy',
+      bookings: 'Reservas',
+      setup: 'Ajustes',
+      pitches: 'Canchas',
+    },
     title: 'Mi complejo',
     loadingAccount: 'Cargando tu cuenta…',
     loadingAccountLabel: 'Cargando tu cuenta',
@@ -116,9 +123,6 @@ export const owner: CatalogShape<typeof en> = {
       payment: 'datos de pago vigentes, tras la espera de 48 h (hay anticipo configurado)',
     },
     config: {
-      title: 'Configuración',
-      startHere: 'Empieza aquí',
-      incomplete: 'Falta completar',
       pitchesLoadError: 'No se pudieron cargar las canchas.',
       loadingPitches: 'Cargando canchas',
       noPitch: 'Agrega una cancha para definir su precio y sus horarios.',
