@@ -241,6 +241,12 @@ export const owner: CatalogShape<typeof en> = {
         'Registraste pagos por {{amount}}. Si los vas a devolver, anota la devolución con “Registrar anticipo” antes de continuar: después la reserva sale de la agenda.',
     },
     cancel: {
+      requester: '¿Quién cancela?',
+      byPlayer: 'El jugador me lo pidió',
+      byPlayerHint: 'Si es dentro del plazo, cuenta como cancelación tardía en su historial.',
+      byVenue: 'El complejo',
+      byVenueHint: 'Lluvia, mantenimiento u otro motivo tuyo. No cuenta contra el jugador.',
+      requesterRequired: 'Indica quién cancela.',
       decisionRequired: 'Indica si devuelves el dinero o si no corresponde devolución.',
       noteRequired: 'Anota por qué no corresponde devolución.',
       paidNotice:

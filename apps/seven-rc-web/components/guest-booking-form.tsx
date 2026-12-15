@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { useTranslation } from '@17suit/i18n/react';
 import { AppButton } from '@17suit/ui';
 import { reserveAction, type BookingFormState } from '@/app/c/[slug]/actions';
-import { policySummaryLines, type PolicySummaryInput } from '@/lib/deposit-policy';
+import { type PolicySummaryInput } from '@/lib/deposit-policy';
+import { BookingTerms } from '@/components/booking-terms';
 import { HintedInput, InlineError, TextAreaField } from '@/components/seven-rc-ui';
 
 export interface GuestBookingFormProps {
@@ -45,14 +46,6 @@ type GuestBookingValues = z.infer<typeof guestBookingSchema>;
 const INITIAL: BookingFormState = { fieldErrors: {}, formError: null };
 
 type PlayT = ReturnType<typeof useTranslation<'play'>>['t'];
-
-function holdText(minutes: number, t: PlayT): string {
-  if (minutes < 60) return t('guestForm.minutes', { minutes });
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const base = t('guestForm.hours', { count: hours });
-  return rest === 0 ? base : t('guestForm.hoursAndMinutes', { base, rest });
-}
 
 /** Schema errors are stable codes; anything else (server text) passes through. */
 function fieldMessage(code: string | undefined, t: PlayT): string | null {
@@ -119,38 +112,12 @@ export function GuestBookingForm(props: GuestBookingFormProps) {
           </dd>
         </div>
       </dl>
-      <p className="m-0 text-sm leading-[18px] text-muted">
-        {needsDeposit
-          ? t('guestForm.holdNote', { hold: holdText(props.holdMinutes, t) })
-          : t('guestForm.instant')}
-      </p>
-
-      <section
-        aria-labelledby="condiciones-titulo"
-        className="grid gap-xs rounded-[var(--radius-md)] border border-border-default p-sm"
-      >
-        <h3 id="condiciones-titulo" className="m-0 text-sm font-bold leading-[18px] text-text">
-          {t('guestForm.conditionsTitle')}
-        </h3>
-        {props.cancelWindowPassed ? (
-          <p className="m-0 text-sm font-bold leading-[18px] text-text">
-            {t('guestForm.lateBooking')}
-          </p>
-        ) : null}
-        <ul className="m-0 grid list-disc gap-[2px] pl-md text-sm leading-[18px] text-muted">
-          {policySummaryLines(props.policy, t)
-            .slice(props.cancelWindowPassed ? 1 : 0)
-            .map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-        </ul>
-        {props.policy.conditionsText?.trim() ? (
-          <p className="m-0 whitespace-pre-line text-sm leading-[18px] text-text">
-            {props.policy.conditionsText.trim()}
-          </p>
-        ) : null}
-        <p className="m-0 text-sm leading-[18px] text-muted">{t('guestForm.accept')}</p>
-      </section>
+      <BookingTerms
+        needsDeposit={needsDeposit}
+        holdMinutes={props.holdMinutes}
+        policy={props.policy}
+        cancelWindowPassed={props.cancelWindowPassed}
+      />
 
       <div className="grid gap-md md:grid-cols-2">
         <Controller

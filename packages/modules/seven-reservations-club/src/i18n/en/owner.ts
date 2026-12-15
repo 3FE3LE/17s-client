@@ -237,6 +237,13 @@ export const owner = {
         'You recorded payments of {{amount}}. If you will refund them, record the refund with “Record deposit” before continuing: afterwards the booking leaves the agenda.',
     },
     cancel: {
+      requester: 'Who is cancelling?',
+      byPlayer: 'The player asked me',
+      byPlayerHint: 'Inside the window, it counts as a late cancellation in their history.',
+      byVenue: 'The venue',
+      byVenueHint:
+        'Rain, maintenance or another reason of yours. It does not count against the player.',
+      requesterRequired: 'Indicate who is cancelling.',
       decisionRequired: 'Indicate whether you refund the money or no refund is due.',
       noteRequired: 'Write why no refund is due.',
       paidNotice:
