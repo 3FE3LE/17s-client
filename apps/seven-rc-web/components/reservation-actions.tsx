@@ -12,7 +12,7 @@ import {
 } from '@/lib/deposit-policy';
 import { CustomerHistoryNote } from '@/components/customer-history-note';
 import { PaymentForm } from '@/components/payment-form';
-import { ConfirmDialog, HintedInput, SelectField } from '@/components/seven-rc-ui';
+import { ChoiceChip, ConfirmDialog, HintedInput, SelectField } from '@/components/seven-rc-ui';
 import { customerLabel, PAYABLE_STATUSES } from '@/lib/owner-reservation-view';
 import { describeError } from '@/lib/seven-rc-errors';
 import { formatMoneyMinor, formatSlotWhen } from '@/lib/seven-rc-format';
@@ -127,6 +127,8 @@ export function useReservationActions({
   const [refundDecision, setRefundDecision] = useState<'' | 'refund' | 'none_due'>('');
   const [refundMethod, setRefundMethod] = useState<ReservationPaymentMethod>('cash');
   const [refundNote, setRefundNote] = useState('');
+  // Whose cancel it is: a late one counts against the player only when they asked.
+  const [cancelRequester, setCancelRequester] = useState<'' | 'player' | 'venue'>('');
   // No-show on a paid reservation: what the owner did with the deposit.
   const [noShowOutcome, setNoShowOutcome] = useState<'' | 'refunded' | 'retained'>('');
 
@@ -141,9 +143,9 @@ export function useReservationActions({
     flushSync(() => {
       setAction({ kind, reservation, area });
       setActionError(null);
-      const lateDecision = kind === 'cancel' ? defaultLateCancelDecision(reservation, now) : '';
-      setRefundDecision(lateDecision);
-      setRefundNote(lateDecision === 'none_due' ? t('page.cancel.lateRetainedNote') : '');
+      setCancelRequester('');
+      setRefundDecision('');
+      setRefundNote('');
       setNoShowOutcome(defaultNoShowOutcome(kind, reservation));
     });
     actionDialogRef.current?.showModal();
@@ -152,6 +154,17 @@ export function useReservationActions({
   function openPayment(reservation: VenueReservation, area: NoticeArea) {
     flushSync(() => setPaymentTarget({ reservation, area }));
     paymentDialogRef.current?.showModal();
+  }
+
+  function chooseRequester(requester: 'player' | 'venue') {
+    setCancelRequester(requester);
+    if (!action) return;
+    // The late-cancel policy only applies when the player asked; the venue's own cancel
+    // leaves the decision to the owner (the server never keeps a deposit on its own then).
+    const lateDecision =
+      requester === 'player' ? defaultLateCancelDecision(action.reservation, now) : '';
+    setRefundDecision(lateDecision);
+    setRefundNote(lateDecision === 'none_due' ? t('page.cancel.lateRetainedNote') : '');
   }
 
   async function runAction() {
@@ -164,6 +177,10 @@ export function useReservationActions({
         await mutations.cancel_series.mutateAsync(reservation.seriesId);
       } else if (kind === 'cancel') {
         const paid = reservation.paidMinor > 0;
+        if (!cancelRequester) {
+          setActionError(t('page.cancel.requesterRequired'));
+          return;
+        }
         if (paid && !refundDecision) {
           setActionError(t('page.cancel.decisionRequired'));
           return;
@@ -174,11 +191,14 @@ export function useReservationActions({
         }
         await mutations.cancel.mutateAsync({
           reservationId: reservation.id,
-          input: paid
-            ? refundDecision === 'refund'
-              ? { refundDecision, method: refundMethod }
-              : { refundDecision: 'none_due', note: refundNote.trim() }
-            : undefined,
+          input: {
+            requestedBy: cancelRequester,
+            ...(paid
+              ? refundDecision === 'refund'
+                ? { refundDecision, method: refundMethod }
+                : { refundDecision: 'none_due' as const, note: refundNote.trim() }
+              : {}),
+          },
         });
       } else if (kind === 'no_show') {
         const paid = reservation.paidMinor > 0;
@@ -293,7 +313,36 @@ export function useReservationActions({
                 })}
               </p>
             ) : null}
-            {action.kind === 'cancel' && action.reservation.paidMinor > 0 ? (
+            {action.kind === 'cancel' ? (
+              <fieldset className="m-0 grid gap-xs border-0 p-0">
+                <legend className="mb-xs p-0 font-bold text-text">
+                  {t('page.cancel.requester')}
+                </legend>
+                <ChoiceChip
+                  name="cancelRequester"
+                  value="player"
+                  checked={cancelRequester === 'player'}
+                  onSelect={() => chooseRequester('player')}
+                >
+                  <span className="font-bold">{t('page.cancel.byPlayer')}</span>
+                  <span className="text-sm leading-[18px] text-muted">
+                    {t('page.cancel.byPlayerHint')}
+                  </span>
+                </ChoiceChip>
+                <ChoiceChip
+                  name="cancelRequester"
+                  value="venue"
+                  checked={cancelRequester === 'venue'}
+                  onSelect={() => chooseRequester('venue')}
+                >
+                  <span className="font-bold">{t('page.cancel.byVenue')}</span>
+                  <span className="text-sm leading-[18px] text-muted">
+                    {t('page.cancel.byVenueHint')}
+                  </span>
+                </ChoiceChip>
+              </fieldset>
+            ) : null}
+            {action.kind === 'cancel' && action.reservation.paidMinor > 0 && cancelRequester ? (
               <div className="grid gap-sm">
                 <p className="m-0 text-text">
                   {t('page.cancel.paidNotice', {

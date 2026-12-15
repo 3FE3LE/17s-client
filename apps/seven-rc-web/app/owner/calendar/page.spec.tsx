@@ -11,6 +11,7 @@ vi.mock('@17suit/module-seven-reservations-club/client', async (importActual) =>
 const reservationsQuery = vi.hoisted(() => vi.fn());
 const blocksQuery = vi.hoisted(() => vi.fn());
 const reservationsData = vi.hoisted(() => ({ current: [] as unknown[] }));
+const cancelSpy = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const noopMutation = vi.hoisted(() => () => ({
   mutateAsync: () => Promise.resolve(),
   isPending: false,
@@ -43,7 +44,7 @@ vi.mock('@/lib/owner-queries', () => ({
   useCheckInMutation: noopMutation,
   useCompleteReservationMutation: noopMutation,
   useMarkNoShowMutation: noopMutation,
-  useOwnerCancelReservationMutation: noopMutation,
+  useOwnerCancelReservationMutation: () => ({ mutateAsync: cancelSpy, isPending: false }),
   useCancelReservationSeriesMutation: noopMutation,
   useRecordReservationPaymentMutation: noopMutation,
   useCreateOwnerReservationMutation: noopMutation,
@@ -129,5 +130,51 @@ describe('owner calendar page', () => {
     await userEvent.click(screen.getByText('Acciones'));
     expect(screen.getByRole('button', { name: 'Cancelar reserva' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Registrar llegada' })).toBeTruthy();
+  });
+
+  it('asks who cancels and sends it, so a venue cancel never counts against the player', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-09T15:00:00-05:00'));
+    // jsdom has no modal dialogs: open and close by the attribute.
+    Object.assign(HTMLDialogElement.prototype, {
+      showModal(this: HTMLDialogElement) {
+        this.open = true;
+      },
+      close(this: HTMLDialogElement) {
+        this.open = false;
+      },
+    });
+    cancelSpy.mockClear();
+    reservationsData.current = [
+      {
+        id: 'r1',
+        pitchId: 'p1',
+        status: 'confirmed',
+        startAt: '2026-10-09T20:00:00-05:00',
+        endAt: '2026-10-09T21:00:00-05:00',
+        customerName: 'Ana',
+        paidMinor: 0,
+        depositMinor: 0,
+        checkedInAt: null,
+        seriesId: null,
+        pitch: { name: 'Cancha 1' },
+        policySnapshot: { cancellationWindowHours: 24, lateCancelDeposit: 'retain' },
+      },
+    ];
+    render(<OwnerCalendarPage />);
+    await userEvent.click(screen.getByRole('button', { name: /Ana, Confirmada/ }));
+    await userEvent.click(screen.getByText('Acciones'));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar reserva' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cancelar reserva' }));
+    expect(await screen.findByText('Indica quién cancela.')).toBeTruthy();
+    expect(cancelSpy).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('radio', { name: /El complejo/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cancelar reserva' }));
+    expect(cancelSpy).toHaveBeenCalledWith({
+      reservationId: 'r1',
+      input: { requestedBy: 'venue' },
+    });
   });
 });

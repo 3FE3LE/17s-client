@@ -3247,7 +3247,14 @@ export interface components {
       depositOutcome?: 'refunded' | 'retained';
       note?: string;
     };
+    /**
+     * @description Whose cancel it is. `player`: the player asked (a late one counts in their history, and the late-cancel deposit policy applies). `venue`: the venue's own reason (never counts against the player, and no deposit is kept automatically). Omitted by older clients: unknown, counted as before.
+     * @enum {string}
+     */
+    CancelRequester: 'player' | 'venue';
     CancelReservationByOwnerDto: {
+      /** @description Whose cancel it is. `player`: the player asked (a late one counts in their history, and the late-cancel deposit policy applies). `venue`: the venue's own reason (never counts against the player, and no deposit is kept automatically). Omitted by older clients: unknown, counted as before. */
+      requestedBy?: components['schemas']['CancelRequester'];
       /**
        * @description Required when the reservation has paid money, except after the booked cancellation window when its late-cancel policy is `retain` (nothing is owed) or `refund` (then only `method` is needed). `refund` records a refund payment; `none_due` confirms nothing is owed.
        * @enum {string}

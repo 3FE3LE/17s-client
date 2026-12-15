@@ -11,6 +11,12 @@ vi.mock('next/navigation', () => ({
 
 const venuesQuery = vi.hoisted(() => vi.fn());
 const myReservations = vi.hoisted(() => vi.fn((): unknown[] => []));
+interface Catalog {
+  venues: unknown[];
+  pitches: unknown[];
+  availability: unknown;
+}
+const catalog = vi.hoisted((): Catalog => ({ venues: [], pitches: [], availability: undefined }));
 const query = (data: unknown) => ({
   data,
   isLoading: false,
@@ -20,10 +26,10 @@ const query = (data: unknown) => ({
 vi.mock('@/lib/player-queries', () => ({
   usePlayerVenuesQuery: (term?: string) => {
     venuesQuery(term);
-    return query([]);
+    return query(catalog.venues);
   },
-  usePlayerVenuePitchesQuery: () => query([]),
-  usePitchAvailabilityQuery: () => query(undefined),
+  usePlayerVenuePitchesQuery: () => query(catalog.pitches),
+  usePitchAvailabilityQuery: () => query(catalog.availability),
   useMyReservationsQuery: () => query(myReservations()),
   useCreateReservationMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useCancelReservationMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -32,6 +38,9 @@ vi.mock('@/lib/player-queries', () => ({
 import PlayPage from './page';
 
 beforeEach(() => {
+  catalog.venues = [];
+  catalog.pitches = [];
+  catalog.availability = undefined;
   venuesQuery.mockClear();
   myReservations.mockReturnValue([]);
 });
@@ -100,5 +109,72 @@ describe('/play page', () => {
 
     expect(screen.getByText('300 123 4567')).toBeTruthy();
     expect(screen.getByRole('note').textContent).toContain('Si no es Cancha La 70 SAS');
+  });
+
+  describe('booking summary terms', () => {
+    function offer(startInHours: number) {
+      const start = new Date(Date.now() + startInHours * 3_600_000);
+      start.setUTCMinutes(0, 0, 0);
+      catalog.venues = [
+        {
+          id: 'v1',
+          name: 'Canchas UX',
+          address: 'Laureles',
+          timezone: 'America/Bogota',
+          bookingHorizonDays: 30,
+          currency: 'COP',
+        },
+      ];
+      catalog.pitches = [
+        {
+          id: 'p1',
+          name: 'Cancha 1',
+          sportType: 'FUTBOL_5',
+          slotDurationMinutes: 60,
+          depositPercent: 30,
+          holdMinutes: 30,
+          cancellationWindowHours: 24,
+          lateCancelDeposit: 'retain',
+          noShowDeposit: 'retain',
+          conditionsText: null,
+        },
+      ];
+      catalog.availability = {
+        currency: 'COP',
+        slots: [
+          {
+            startAt: start.toISOString(),
+            endAt: new Date(start.getTime() + 3_600_000).toISOString(),
+            status: 'AVAILABLE',
+            priceMinor: 12_000_000,
+          },
+        ],
+      };
+    }
+
+    async function pickTheSlot() {
+      render(<PlayPage />);
+      const slot = screen
+        .getAllByRole('radio')
+        .find((radio) => radio.getAttribute('name') === 'horario');
+      if (!slot) throw new Error('no free slot rendered');
+      await userEvent.click(slot);
+    }
+
+    it('shows the deposit, hold and cancellation terms before booking', async () => {
+      offer(72);
+      await pickTheSlot();
+      expect(screen.getByText(/\$\s?36\.000 \(30 %\)/)).toBeTruthy();
+      expect(screen.getByText(/Apartamos el turno 30 min/)).toBeTruthy();
+      expect(
+        screen.getByText(/Puedes cancelar en línea hasta 24 horas antes del turno/),
+      ).toBeTruthy();
+    });
+
+    it('warns that online cancellation already closed inside the window', async () => {
+      offer(5);
+      await pickTheSlot();
+      expect(screen.getByText(/ya pasó el plazo para cancelar en línea/)).toBeTruthy();
+    });
   });
 });

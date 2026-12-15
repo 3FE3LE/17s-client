@@ -60,6 +60,8 @@ import {
 } from '@/lib/player-queries';
 import { useNow } from '@/lib/use-now';
 import { PayeeBlock } from '@/components/payee-block';
+import { BookingTerms } from '@/components/booking-terms';
+import { asDepositPolicy } from '@/lib/deposit-policy';
 
 const SEARCH_DEBOUNCE_MS = 350;
 const MAX_VENUE_RESULTS = 12;
@@ -199,6 +201,9 @@ function useSelectionParams() {
 function PlayerWorkspace() {
   const { t, i18n } = useTranslation('play');
   const locale = i18n.language;
+  const [mountedAt] = useState(() => Date.now());
+  const tick = useNow();
+  const now = tick || mountedAt;
   // Search: debounced from the change handler, committed immediately on Enter.
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -471,6 +476,7 @@ function PlayerWorkspace() {
                 priceLabel={slotPrice?.full ?? null}
                 timeZone={timeZone}
                 currency={currency}
+                now={now}
               />
               {selectedSlot ? (
                 <>
@@ -904,6 +910,7 @@ function BookingSummary({
   priceLabel,
   timeZone,
   currency,
+  now,
 }: {
   venue: PublicVenue | null;
   pitch: Pitch | null;
@@ -911,6 +918,7 @@ function BookingSummary({
   priceLabel: string | null;
   timeZone: string;
   currency: string;
+  now: number;
 }) {
   const { t, i18n } = useTranslation('play');
   const locale = i18n.language;
@@ -926,31 +934,51 @@ function BookingSummary({
     [t('summary.duration'), formatDuration(minutesBetween(slot.startAt, slot.endAt))],
   ];
   if (priceLabel) rows.push([t('summary.price'), priceLabel]);
-  if (slot.priceMinor > 0 && venue.depositPercent > 0) {
+  // The pitch list carries each pitch's resolved terms (pitch ?? venue, after trust);
+  // the venue search carries none, so the deposit used to never show here.
+  const depositPercent = pitch.depositPercent ?? 0;
+  const needsDeposit = slot.priceMinor > 0 && depositPercent > 0;
+  if (needsDeposit) {
     rows.push([
       t('summary.deposit'),
       t('summary.depositValue', {
         amount: formatMoneyMinor(
-          depositEstimate(slot.priceMinor, venue.depositPercent),
+          depositEstimate(slot.priceMinor, depositPercent),
           currency,
           locale,
         ),
-        percent: venue.depositPercent,
+        percent: depositPercent,
       }),
     ]);
   }
+  const windowHours = pitch.cancellationWindowHours ?? 0;
+  const minutesToStart = Math.max(Math.floor((Date.parse(slot.startAt) - now) / 60_000), 0);
 
   return (
-    <dl className="m-0 grid gap-xs">
-      {rows.map(([term, detail]) => (
-        <div key={term} className="grid grid-cols-[88px_minmax(0,1fr)] gap-sm">
-          <dt className="text-sm leading-[1.5] text-muted">{term}</dt>
-          <dd className="m-0 break-words text-md leading-[1.5] text-text first-letter:uppercase">
-            {detail}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="m-0 grid gap-xs">
+        {rows.map(([term, detail]) => (
+          <div key={term} className="grid grid-cols-[88px_minmax(0,1fr)] gap-sm">
+            <dt className="text-sm leading-[1.5] text-muted">{term}</dt>
+            <dd className="m-0 break-words text-md leading-[1.5] text-text first-letter:uppercase">
+              {detail}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <BookingTerms
+        needsDeposit={needsDeposit}
+        // The server caps the hold at the start of the turn (holdExpiry).
+        holdMinutes={Math.min(pitch.holdMinutes ?? 0, minutesToStart)}
+        policy={{
+          cancellationWindowHours: windowHours,
+          lateCancelDeposit: asDepositPolicy(pitch.lateCancelDeposit ?? ''),
+          noShowDeposit: asDepositPolicy(pitch.noShowDeposit ?? ''),
+          conditionsText: pitch.conditionsText ?? null,
+        }}
+        cancelWindowPassed={minutesToStart < windowHours * 60}
+      />
+    </>
   );
 }
 
