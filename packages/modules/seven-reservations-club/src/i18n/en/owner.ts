@@ -318,7 +318,7 @@ export const owner = {
     loadError: 'Could not load the payments.',
     title: 'Payments and balances',
     description:
-      'Outstanding balance per booking in the chosen period. Counts only pending, confirmed or completed bookings.',
+      'Outstanding balance per booking in the chosen period. Counts only pending, confirmed or completed bookings; closed ones show only if they had payments.',
     period: 'Period',
     from: 'From',
     to: 'To',
@@ -450,6 +450,7 @@ export const owner = {
     slotsLoadError: 'Could not load the times.',
     retry: 'Retry',
     noSlots: '{{pitch}} has no times that day.',
+    noneLeft: 'No times left for {{pitch}} that day.',
     customerName: 'Customer name',
     phone: 'Phone (optional)',
     phoneHint: 'E.g.: 300 123 4567 or +57 300 123 4567.',

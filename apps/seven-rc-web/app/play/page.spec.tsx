@@ -171,6 +171,29 @@ describe('/play page', () => {
       ).toBeTruthy();
     });
 
+    it('hides turns that already started and says what hours each part of the day covers', () => {
+      offer(72);
+      const free = (catalog.availability as { slots: Array<Record<string, unknown>> }).slots[0];
+      const past = {
+        ...free,
+        startAt: '2020-01-01T13:00:00.000Z',
+        endAt: '2020-01-01T14:00:00.000Z',
+        status: 'PAST',
+      };
+      catalog.availability = { currency: 'COP', slots: [past, free] };
+      render(<PlayPage />);
+      expect(
+        screen.getAllByRole('radio').filter((radio) => radio.getAttribute('name') === 'horario'),
+      ).toHaveLength(1);
+      expect(screen.queryByText('ya pasó')).toBeNull();
+      // The free turn's part depends on the current hour; every part names its range.
+      expect(
+        screen.getByRole('heading', {
+          name: /^(Mañana · antes de 12:00|Tarde · 12:00 .+ a 6:00|Noche · desde 6:00)/,
+        }),
+      ).toBeTruthy();
+    });
+
     it('warns that online cancellation already closed inside the window', async () => {
       offer(5);
       await pickTheSlot();

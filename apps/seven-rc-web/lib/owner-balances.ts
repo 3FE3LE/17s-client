@@ -27,12 +27,30 @@ export function paymentStatusLabel(
   return PAYMENT_FILTERS.includes(status) ? t(`format:payment.filter.${status}`) : status;
 }
 
-/** Reservations matching the payment filter, oldest first. */
+const CLOSED_STATUSES = new Set(['expired', 'rejected', 'cancelled', 'no_show']);
+
+/**
+ * Whether a reservation belongs in payments and balances: it owes money or money
+ * moved on it. A closed one where nothing was ever paid (an expired hold, a
+ * rejected request) has nothing to collect or refund.
+ */
+export function hasMoneyToTrack(
+  reservation: Pick<VenueReservation, 'status' | 'paymentStatus' | 'paidMinor'>,
+): boolean {
+  return !(
+    CLOSED_STATUSES.has(reservation.status) &&
+    reservation.paymentStatus === 'unpaid' &&
+    reservation.paidMinor === 0
+  );
+}
+
+/** Reservations with money to track matching the payment filter, oldest first. */
 export function filterByPayment(
   reservations: readonly VenueReservation[],
   filter: PaymentFilter,
 ): VenueReservation[] {
   return reservations
+    .filter(hasMoneyToTrack)
     .filter((reservation) => filter === 'all' || reservation.paymentStatus === filter)
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
 }

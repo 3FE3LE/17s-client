@@ -218,7 +218,9 @@ function OwnerReservationForm({
   const [notice, setNotice] = useState<string | null>(null);
 
   const availabilityQuery = usePitchAvailabilityQuery(pitch.id, date || null);
-  const slots = availabilityQuery.data?.slots ?? [];
+  const allSlots = availabilityQuery.data?.slots ?? [];
+  // Turns that already started can't be booked; showing them only adds noise.
+  const slots = allSlots.filter((slot) => slot.status !== 'PAST');
   const currency = availabilityQuery.data?.currency ?? venue.currency;
   // A slot taken meanwhile stops being selectable: the choice is derived, never stale.
   const prefillStartAt =
@@ -433,7 +435,9 @@ function OwnerReservationForm({
           </div>
         ) : slots.length === 0 ? (
           <p className="m-0 text-md leading-[1.5] text-muted">
-            {t('reservationForm.noSlots', { pitch: pitch.name })}
+            {allSlots.length === 0
+              ? t('reservationForm.noSlots', { pitch: pitch.name })
+              : t('reservationForm.noneLeft', { pitch: pitch.name })}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-sm sm:grid-cols-4 lg:grid-cols-6">

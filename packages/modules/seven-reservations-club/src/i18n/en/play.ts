@@ -13,7 +13,7 @@ export const play = {
   },
   reserve: {
     invitedRange: 'Guests must be between 0 and 50.',
-    subtitle: 'Choose a venue, pitch, day and time. You only see the slots that are free.',
+    subtitle: 'Choose a venue, pitch, day and time. Taken slots are struck through.',
     heading: 'New booking',
     pickSlot: 'Pick an available time to book.',
     sendFailed: 'Could not send the booking.',
@@ -34,6 +34,9 @@ export const play = {
     morning: 'Morning',
     afternoon: 'Afternoon',
     evening: 'Evening',
+    before: 'before {{time}}',
+    between: '{{from}} to {{to}}',
+    from: 'from {{time}}',
   },
   slotUnavailable: {
     RESERVED: 'booked',
