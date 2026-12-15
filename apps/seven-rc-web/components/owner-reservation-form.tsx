@@ -1,6 +1,12 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { applyServerFieldErrors } from '@17suit/core';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from '@17suit/i18n/react';
+import { minuteOfDayInZone } from '@17suit/module-seven-reservations-club/client';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { AppButton, AppInput, cx } from '@17suit/ui';
 import {
   HintedInput,
@@ -16,7 +22,7 @@ import {
   type OwnerVenue,
   type PitchWithPricing,
 } from '@/lib/owner-queries';
-import { PAYMENT_METHOD_OPTIONS, formatAmountInput, parseAmount } from '@/lib/owner-payment';
+import { paymentMethodOptions, formatAmountInput, parseAmount } from '@/lib/owner-payment';
 import { normalizePhone, E164_PATTERN } from '@/lib/phone';
 import { usePitchAvailabilityQuery } from '@/lib/player-queries';
 import { describeError } from '@/lib/seven-rc-errors';
@@ -25,17 +31,91 @@ import type { ReservationPaymentMethod } from '@/lib/owner-queries';
 
 const RECURRING_DEFAULT_WEEKS = 8;
 const RECURRING_MAX_WEEKS = 52;
-const SKIP_REASON_LABEL: Record<string, string> = {
-  BLOCKED: 'cancha bloqueada',
-  RESERVED: 'ya reservado',
-  UNAVAILABLE: 'fuera de horario',
-};
+/** Server DTO property to form field, only for fields with an inline error. */
+const CREATE_FIELD_MAP = {
+  customerName: 'customerName',
+  customerPhone: 'customerPhone',
+} as const;
+const SERIES_FIELD_MAP = { ...CREATE_FIELD_MAP, occurrences: 'weeks' } as const;
+const SKIP_REASONS = new Set(['BLOCKED', 'RESERVED', 'UNAVAILABLE']);
+interface ReservationSchemaContext {
+  countryCode: string;
+  hasSlot: boolean;
+  slotPriceMinor: number;
+}
+
+/** Rules that depend on the chosen turn (price, availability) come in through `ctx`. */
+function buildReservationSchema(ctx: ReservationSchemaContext) {
+  return z
+    .object({
+      customerName: z.string().trim().min(2, 'nameRequired').max(120),
+      customerPhone: z.string(),
+      notes: z.string().max(500),
+      deposit: z.string(),
+      method: z.string(),
+      repeat: z.boolean(),
+      weeks: z.string(),
+      slot: z.string(),
+    })
+    .superRefine((values, issues) => {
+      const phone = values.customerPhone.trim();
+      if (phone) {
+        const normalized = normalizePhone(phone, ctx.countryCode);
+        if (!normalized || !E164_PATTERN.test(normalized)) {
+          issues.addIssue({
+            code: 'custom',
+            path: ['customerPhone'],
+            message: 'phoneInvalid',
+          });
+        }
+      }
+      if (!ctx.hasSlot) {
+        issues.addIssue({
+          code: 'custom',
+          path: ['slot'],
+          message: 'slotRequired',
+        });
+      }
+      if (values.repeat) {
+        const weekCount = Number(values.weeks);
+        if (!Number.isInteger(weekCount) || weekCount < 2 || weekCount > RECURRING_MAX_WEEKS) {
+          issues.addIssue({
+            code: 'custom',
+            path: ['weeks'],
+            message: 'weeksRange',
+          });
+        }
+      } else if (values.deposit.trim()) {
+        const amount = parseAmount(values.deposit);
+        if (!amount || amount <= 0) {
+          issues.addIssue({
+            code: 'custom',
+            path: ['deposit'],
+            message: 'depositInvalid',
+          });
+        } else if (ctx.slotPriceMinor > 0 && amount > ctx.slotPriceMinor) {
+          issues.addIssue({
+            code: 'custom',
+            path: ['deposit'],
+            message: 'depositTooHigh',
+          });
+        }
+      }
+    });
+}
+type ReservationValues = z.infer<ReturnType<typeof buildReservationSchema>>;
+
 const HEADING_ID = 'nueva-reserva-title';
-const SLOT_UNAVAILABLE_LABEL: Record<string, string> = {
-  RESERVED: 'ocupado',
-  BLOCKED: 'bloqueado',
-  PAST: 'ya pasó',
-};
+const SLOT_UNAVAILABLE_STATUSES = new Set(['RESERVED', 'BLOCKED', 'PAST']);
+
+/** Starting point for the form, e.g. an empty gap picked on the calendar. */
+export interface OwnerReservationPrefill {
+  pitchId?: string;
+  /** Venue-local `YYYY-MM-DD`. */
+  date?: string;
+  /** Venue-local minute of day; selects the slot starting then, if it is still available. */
+  minute?: number;
+}
 
 export interface OwnerReservationSectionProps {
   venue: OwnerVenue;
@@ -43,6 +123,9 @@ export interface OwnerReservationSectionProps {
   timeZone: string;
   /** Venue-local `YYYY-MM-DD` of today. */
   todayKey: string;
+  prefill?: OwnerReservationPrefill;
+  /** Called after a reservation or series was created. */
+  onCreated?: () => void;
 }
 
 /**
@@ -53,42 +136,45 @@ export interface OwnerReservationSectionProps {
  */
 export function OwnerReservationSection({
   venue,
-  pitches,
+  pitches: allPitches,
   timeZone,
   todayKey,
+  prefill,
+  onCreated,
 }: OwnerReservationSectionProps) {
-  const [explicitPitchId, setExplicitPitchId] = useState<string | null>(null);
+  const { t } = useTranslation('owner');
+  // Inactive pitches take no new bookings, walk-ins included.
+  const pitches = allPitches.filter((item) => item.isActive !== false);
+  const [explicitPitchId, setExplicitPitchId] = useState<string | null>(prefill?.pitchId ?? null);
   const pitch = pitches.find((item) => item.id === explicitPitchId) ?? pitches[0] ?? null;
 
   return (
     <section aria-labelledby={HEADING_ID} className="mt-lg grid gap-md">
       <SectionHeader
         id={HEADING_ID}
-        title="Nueva reserva"
-        description="Anota una reserva que te llegó por WhatsApp, llamada o en persona. El turno queda confirmado y deja de ofrecerse en la página pública."
+        title={t('reservationForm.title')}
+        description={t('reservationForm.description')}
       />
       {!pitch ? (
-        <p className="m-0 text-md leading-[1.5] text-muted">
-          Agrega una cancha para poder registrar reservas.
-        </p>
+        <p className="m-0 text-md leading-[1.5] text-muted">{t('reservationForm.noPitch')}</p>
       ) : (
         <>
           {pitches.length > 1 ? (
             <div className="max-w-[var(--container-form)]">
               <SelectField
-                label="Cancha"
+                label={t('reservationForm.pitch')}
                 name="reservationPitch"
                 value={pitch.id}
                 onChangeValue={setExplicitPitchId}
                 options={pitches.map((item) => ({
                   value: item.id,
-                  label: `${item.name} · ${sportLabel(item.sportType)}`,
+                  label: `${item.name} · ${sportLabel(item.sportType, t)}`,
                 }))}
               />
             </div>
           ) : (
             <p className="m-0 text-md font-bold leading-[1.5] text-text">
-              {pitch.name} · {sportLabel(pitch.sportType)}
+              {pitch.name} · {sportLabel(pitch.sportType, t)}
             </p>
           )}
           <OwnerReservationForm
@@ -97,6 +183,8 @@ export function OwnerReservationSection({
             pitch={pitch}
             timeZone={timeZone}
             todayKey={todayKey}
+            prefill={prefill}
+            onCreated={onCreated}
           />
         </>
       )}
@@ -109,31 +197,43 @@ function OwnerReservationForm({
   pitch,
   timeZone,
   todayKey,
+  prefill,
+  onCreated,
 }: {
   venue: OwnerVenue;
   pitch: PitchWithPricing;
   timeZone: string;
   todayKey: string;
+  prefill: OwnerReservationPrefill | undefined;
+  onCreated: (() => void) | undefined;
 }) {
-  const [date, setDate] = useState(todayKey);
+  const { t, i18n } = useTranslation('owner');
+  const locale = i18n.language;
+  const [date, setDate] = useState(prefill?.date ?? todayKey);
+  // Applies until the owner picks a slot or another date, so it never overrides a choice.
+  const [prefillMinute, setPrefillMinute] = useState<number | null>(prefill?.minute ?? null);
   const [explicitSlot, setExplicitSlot] = useState<string | null>(null);
-  const [customerName, setCustomerName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [notes, setNotes] = useState('');
-  const [deposit, setDeposit] = useState('');
-  const [method, setMethod] = useState<ReservationPaymentMethod>('cash');
-  const [repeat, setRepeat] = useState(false);
-  const [weeks, setWeeks] = useState(String(RECURRING_DEFAULT_WEEKS));
   const [skipped, setSkipped] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const availabilityQuery = usePitchAvailabilityQuery(pitch.id, date || null);
-  const slots = availabilityQuery.data?.slots ?? [];
+  const allSlots = availabilityQuery.data?.slots ?? [];
+  // Turns that already started can't be booked; showing them only adds noise.
+  const slots = allSlots.filter((slot) => slot.status !== 'PAST');
   const currency = availabilityQuery.data?.currency ?? venue.currency;
   // A slot taken meanwhile stops being selectable: the choice is derived, never stale.
+  const prefillStartAt =
+    prefillMinute === null
+      ? null
+      : (slots.find(
+          (slot) =>
+            slot.status === 'AVAILABLE' &&
+            minuteOfDayInZone(slot.startAt, timeZone) === prefillMinute,
+        )?.startAt ?? null);
+  const chosenStartAt = explicitSlot ?? prefillStartAt;
   const selectedSlot =
-    slots.find((slot) => slot.startAt === explicitSlot && slot.status === 'AVAILABLE') ?? null;
+    slots.find((slot) => slot.startAt === chosenStartAt && slot.status === 'AVAILABLE') ?? null;
 
   const createMutation = useCreateOwnerReservationMutation(venue.id);
   const paymentMutation = useRecordReservationPaymentMutation(venue.id);
@@ -141,46 +241,58 @@ function OwnerReservationForm({
   const isPending =
     createMutation.isPending || paymentMutation.isPending || recurringMutation.isPending;
 
+  const {
+    control,
+    handleSubmit,
+    getValues,
+    reset,
+    watch,
+    formState,
+    setError: setFieldError,
+  } = useForm<ReservationValues>({
+    resolver: (values, context, options) =>
+      zodResolver(
+        buildReservationSchema({
+          countryCode: venue.countryCode,
+          hasSlot: Boolean(selectedSlot),
+          slotPriceMinor: selectedSlot?.priceMinor ?? 0,
+        }),
+      )(values, context, options),
+    defaultValues: {
+      customerName: '',
+      customerPhone: '',
+      notes: '',
+      deposit: '',
+      method: 'cash',
+      repeat: false,
+      weeks: String(RECURRING_DEFAULT_WEEKS),
+      slot: '',
+    },
+  });
+  const repeat = watch('repeat');
+  const deposit = watch('deposit');
   const depositMinor = deposit.trim() ? parseAmount(deposit) : null;
+  const errorText = (message: string | undefined) =>
+    message
+      ? message.includes(':')
+        ? t(message)
+        : t(`reservationForm.errors.${message}`, { max: RECURRING_MAX_WEEKS })
+      : null;
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const onSubmit = handleSubmit(async (values) => {
     setError(null);
     setNotice(null);
     setSkipped([]);
+    if (!selectedSlot) return;
 
-    const name = customerName.trim();
-    if (name.length < 2) {
-      setError('Escribe el nombre del cliente (mínimo 2 letras).');
-      return;
-    }
-    const normalizedPhone = phone.trim() ? normalizePhone(phone, venue.countryCode) : null;
-    if (normalizedPhone && !E164_PATTERN.test(normalizedPhone)) {
-      setError('El teléfono debe incluir el código de país, p. ej. +57 300 123 4567.');
-      return;
-    }
-    if (!selectedSlot) {
-      setError('Elige un horario disponible.');
-      return;
-    }
-    const weekCount = Number(weeks);
-    if (
-      repeat &&
-      (!Number.isInteger(weekCount) || weekCount < 2 || weekCount > RECURRING_MAX_WEEKS)
-    ) {
-      setError(`Usa entre 2 y ${RECURRING_MAX_WEEKS} semanas.`);
-      return;
-    }
-    if (!repeat && deposit.trim() && (!depositMinor || depositMinor <= 0)) {
-      setError('Escribe un anticipo mayor que cero, p. ej. 30.000, o déjalo vacío.');
-      return;
-    }
-    if (depositMinor && selectedSlot.priceMinor > 0 && depositMinor > selectedSlot.priceMinor) {
-      setError('El anticipo supera el precio del turno.');
-      return;
-    }
+    const name = values.customerName;
+    const phone = values.customerPhone.trim();
+    const normalizedPhone = phone ? normalizePhone(phone, venue.countryCode) : null;
+    const notes = values.notes.trim();
+    const weekCount = Number(values.weeks);
+    const method = values.method as ReservationPaymentMethod;
 
-    if (repeat) {
+    if (values.repeat) {
       try {
         const series = await recurringMutation.mutateAsync({
           pitchId: pitch.id,
@@ -188,29 +300,40 @@ function OwnerReservationForm({
           occurrences: weekCount,
           customerName: name,
           ...(normalizedPhone ? { customerPhone: normalizedPhone } : {}),
-          ...(notes.trim() ? { notes: notes.trim() } : {}),
+          ...(notes ? { notes } : {}),
         });
         setSkipped(
           series.skipped.map(
             (item) =>
-              `${formatSlotWhen(item.startAt, item.startAt, timeZone)} (${SKIP_REASON_LABEL[item.reason] ?? 'no disponible'})`,
+              `${formatSlotWhen(item.startAt, item.startAt, timeZone, locale)} (${
+                SKIP_REASONS.has(item.reason)
+                  ? t(`reservationForm.skipReason.${item.reason}`)
+                  : t('reservationForm.unavailable')
+              })`,
           ),
         );
         setNotice(
-          `Serie de ${name} creada: ${pitch.name}, ${series.created.length} de ${weekCount} semanas reservadas.`,
+          t('reservationForm.seriesCreated', {
+            name,
+            pitch: pitch.name,
+            created: series.created.length,
+            total: weekCount,
+          }),
         );
         setExplicitSlot(null);
-        setCustomerName('');
-        setPhone('');
-        setNotes('');
-        setRepeat(false);
+        setPrefillMinute(null);
+        reset({ ...getValues(), customerName: '', customerPhone: '', notes: '', repeat: false });
+        onCreated?.();
       } catch (caught) {
         void availabilityQuery.refetch();
-        setError(describeError(caught, 'No se pudo crear la serie.'));
+        if (!applyServerFieldErrors(caught, setFieldError, SERIES_FIELD_MAP)) {
+          setError(describeError(caught, t('reservationForm.seriesError')));
+        }
       }
       return;
     }
 
+    const depositAmount = values.deposit.trim() ? parseAmount(values.deposit) : null;
     let created;
     try {
       created = await createMutation.mutateAsync({
@@ -218,59 +341,65 @@ function OwnerReservationForm({
         startAt: selectedSlot.startAt,
         customerName: name,
         ...(normalizedPhone ? { customerPhone: normalizedPhone } : {}),
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
+        ...(notes ? { notes } : {}),
       });
     } catch (caught) {
       // Nothing was created. Refresh the slots so a taken turn shows as occupied.
       void availabilityQuery.refetch();
-      setError(describeError(caught, 'No se pudo crear la reserva.'));
+      if (!applyServerFieldErrors(caught, setFieldError, CREATE_FIELD_MAP)) {
+        setError(describeError(caught, t('reservationForm.createError')));
+      }
       return;
     }
 
-    const when = formatSlotWhen(created.startAt, created.endAt, timeZone);
+    const when = formatSlotWhen(created.startAt, created.endAt, timeZone, locale);
     let paymentFailed = false;
-    if (depositMinor) {
+    if (depositAmount) {
       try {
         await paymentMutation.mutateAsync({
           reservationId: created.id,
-          input: { kind: 'deposit', method, amountMinor: depositMinor },
+          input: { kind: 'deposit', method, amountMinor: depositAmount },
         });
       } catch (caught) {
         paymentFailed = true;
         setError(
-          `La reserva quedó creada, pero no se pudo anotar el anticipo: ${describeError(caught, 'error desconocido')} Regístralo desde la agenda con “Registrar pago”.`,
+          t('reservationForm.depositFailed', {
+            error: describeError(caught, t('reservationForm.unknownError')),
+          }),
         );
       }
     }
 
     setNotice(
-      `Reserva de ${name} creada: ${pitch.name}, ${when}.${
-        depositMinor && !paymentFailed
-          ? ` Anticipo de ${formatMoneyMinor(depositMinor, currency)} anotado.`
+      `${t('reservationForm.created', { name, pitch: pitch.name, when })}${
+        depositAmount && !paymentFailed
+          ? ` ${t('reservationForm.depositRecorded', {
+              amount: formatMoneyMinor(depositAmount, currency, locale),
+            })}`
           : ''
       }`,
     );
     setExplicitSlot(null);
-    setCustomerName('');
-    setPhone('');
-    setNotes('');
-    setDeposit('');
-  }
+    setPrefillMinute(null);
+    reset({ ...getValues(), customerName: '', customerPhone: '', notes: '', deposit: '' });
+    onCreated?.();
+  });
 
   return (
     <form
       onSubmit={(event) => void onSubmit(event)}
       aria-labelledby={`${HEADING_ID}-form`}
       className="grid gap-sm"
+      noValidate
     >
       <h3 id={`${HEADING_ID}-form`} className="m-0 font-arvo text-md text-text">
-        Datos de la reserva
+        {t('reservationForm.details')}
       </h3>
       <div className="max-w-[var(--container-form)]">
         <AppInput
           type="date"
           name="reservationDate"
-          label="Fecha"
+          label={t('reservationForm.date')}
           required
           min={todayKey}
           max={undefined}
@@ -278,40 +407,46 @@ function OwnerReservationForm({
           onChangeText={(value) => {
             setDate(value);
             setExplicitSlot(null);
+            setPrefillMinute(null);
           }}
         />
       </div>
 
       <fieldset className="m-0 grid gap-xs border-0 p-0">
-        <legend className="mb-xs p-0 text-sm leading-[1.5] text-muted">Horario</legend>
+        <legend className="mb-xs p-0 text-sm leading-[1.5] text-muted">
+          {t('reservationForm.slot')}
+        </legend>
         {availabilityQuery.isLoading ? (
-          <p className="m-0 text-sm leading-[18px] text-muted">Cargando horarios…</p>
+          <p className="m-0 text-sm leading-[18px] text-muted">
+            {t('reservationForm.loadingSlots')}
+          </p>
         ) : availabilityQuery.error && !availabilityQuery.data ? (
           <div className="grid gap-sm">
             <InlineError
-              message={describeError(
-                availabilityQuery.error,
-                'No se pudieron cargar los horarios.',
-              )}
+              message={describeError(availabilityQuery.error, t('reservationForm.slotsLoadError'))}
             />
             <AppButton
               variant="neutral"
               fullWidth={false}
               onPress={() => void availabilityQuery.refetch()}
             >
-              Reintentar
+              {t('reservationForm.retry')}
             </AppButton>
           </div>
         ) : slots.length === 0 ? (
           <p className="m-0 text-md leading-[1.5] text-muted">
-            {pitch.name} no tiene horarios ese día.
+            {allSlots.length === 0
+              ? t('reservationForm.noSlots', { pitch: pitch.name })
+              : t('reservationForm.noneLeft', { pitch: pitch.name })}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-sm sm:grid-cols-4 lg:grid-cols-6">
             {slots.map((slot) => {
               const available = slot.status === 'AVAILABLE';
-              const start = formatTime(slot.startAt, timeZone);
-              const unavailable = SLOT_UNAVAILABLE_LABEL[slot.status] ?? 'no disponible';
+              const start = formatTime(slot.startAt, timeZone, locale);
+              const unavailable = SLOT_UNAVAILABLE_STATUSES.has(slot.status)
+                ? t(`reservationForm.slotStatus.${slot.status}`)
+                : t('reservationForm.unavailable');
               return (
                 <label
                   key={slot.startAt}
@@ -329,10 +464,13 @@ function OwnerReservationForm({
                     value={slot.startAt}
                     checked={selectedSlot?.startAt === slot.startAt}
                     disabled={!available}
-                    onChange={() => setExplicitSlot(slot.startAt)}
+                    onChange={() => {
+                      setExplicitSlot(slot.startAt);
+                      setPrefillMinute(null);
+                    }}
                     aria-label={
                       available
-                        ? `${start}, ${formatMoneyMinor(slot.priceMinor, currency)}`
+                        ? `${start}, ${formatMoneyMinor(slot.priceMinor, currency, locale)}`
                         : `${start}, ${unavailable}`
                     }
                     className="sr-only"
@@ -343,8 +481,8 @@ function OwnerReservationForm({
                   <span className="text-xs leading-[1.3] text-muted">
                     {available
                       ? slot.priceMinor > 0
-                        ? formatMoneyMinor(slot.priceMinor, currency)
-                        : 'libre'
+                        ? formatMoneyMinor(slot.priceMinor, currency, locale)
+                        : t('reservationForm.free')
                       : unavailable}
                   </span>
                 </label>
@@ -352,103 +490,164 @@ function OwnerReservationForm({
             })}
           </div>
         )}
+        <InlineError message={errorText(formState.errors.slot?.message)} />
       </fieldset>
 
       <div className="grid max-w-[var(--container-form)] gap-sm sm:grid-cols-2">
-        <AppInput
-          type="text"
+        <Controller
+          control={control}
           name="customerName"
-          label="Nombre del cliente"
-          required
-          minLength={2}
-          maxLength={120}
-          autoComplete="off"
-          value={customerName}
-          onChangeText={setCustomerName}
+          render={({ field, fieldState }) => (
+            <div className="grid content-start gap-xs">
+              <AppInput
+                type="text"
+                name="customerName"
+                label={t('reservationForm.customerName')}
+                maxLength={120}
+                autoComplete="off"
+                error={Boolean(fieldState.error)}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+              />
+              <InlineError message={errorText(fieldState.error?.message)} />
+            </div>
+          )}
         />
-        <HintedInput
-          type="tel"
+        <Controller
+          control={control}
           name="customerPhone"
-          label="Teléfono (opcional)"
-          inputMode="tel"
-          autoComplete="off"
-          value={phone}
-          onChangeText={setPhone}
-          hint="Ej.: 300 123 4567 o +57 300 123 4567."
+          render={({ field, fieldState }) => (
+            <HintedInput
+              type="tel"
+              name="customerPhone"
+              label={t('reservationForm.phone')}
+              inputMode="tel"
+              autoComplete="off"
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              hint={t('reservationForm.phoneHint')}
+              errorMessage={errorText(fieldState.error?.message)}
+            />
+          )}
         />
       </div>
       <div className="grid max-w-[var(--container-form)] gap-sm">
-        <label className="flex items-center gap-sm text-md leading-[1.5] text-text">
-          <input
-            type="checkbox"
-            name="repeatWeekly"
-            checked={repeat}
-            onChange={(event) => setRepeat(event.target.checked)}
-          />
-          Repetir cada semana (cancha fija)
-        </label>
+        <Controller
+          control={control}
+          name="repeat"
+          render={({ field }) => (
+            <label className="flex items-center gap-sm text-md leading-[1.5] text-text">
+              <input
+                type="checkbox"
+                name="repeatWeekly"
+                checked={field.value}
+                onChange={(event) => field.onChange(event.target.checked)}
+              />
+              {t('reservationForm.repeat')}
+            </label>
+          )}
+        />
         {repeat ? (
-          <HintedInput
-            type="number"
-            name="repeatWeeks"
-            label="Semanas (incluye la primera)"
-            inputMode="numeric"
-            min={2}
-            max={RECURRING_MAX_WEEKS}
-            autoComplete="off"
-            value={weeks}
-            onChangeText={setWeeks}
-            hint="Mismo día y hora cada semana. Los turnos ocupados o bloqueados se omiten y te los mostramos."
+          <Controller
+            control={control}
+            name="weeks"
+            render={({ field, fieldState }) => (
+              <HintedInput
+                type="number"
+                name="repeatWeeks"
+                label={t('reservationForm.weeks')}
+                inputMode="numeric"
+                min={2}
+                max={RECURRING_MAX_WEEKS}
+                autoComplete="off"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                hint={t('reservationForm.weeksHint')}
+                errorMessage={errorText(fieldState.error?.message)}
+              />
+            )}
           />
         ) : null}
       </div>
       <div className="grid max-w-[var(--container-form)] gap-sm sm:grid-cols-2">
-        <HintedInput
+        <Controller
+          control={control}
           name="deposit"
-          label={`Anticipo (${currency}, opcional)`}
-          inputMode="decimal"
-          autoComplete="off"
-          value={deposit}
-          disabled={repeat}
-          onChangeText={setDeposit}
-          hint={
-            depositMinor
-              ? `Se anotará ${formatMoneyMinor(depositMinor, currency)}.`
-              : selectedSlot && selectedSlot.priceMinor > 0
-                ? `Precio del turno ${formatAmountInput(selectedSlot.priceMinor)}. 17Suit no mueve dinero: solo lo anota.`
-                : 'Ej.: 30.000. 17Suit no mueve dinero: solo lo anota.'
-          }
+          render={({ field, fieldState }) => (
+            <HintedInput
+              name="deposit"
+              label={t('reservationForm.deposit', { currency })}
+              inputMode="decimal"
+              autoComplete="off"
+              value={field.value}
+              disabled={repeat}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              errorMessage={errorText(fieldState.error?.message)}
+              hint={
+                depositMinor
+                  ? t('reservationForm.willRecord', {
+                      amount: formatMoneyMinor(depositMinor, currency, locale),
+                    })
+                  : selectedSlot && selectedSlot.priceMinor > 0
+                    ? t('reservationForm.slotPriceHint', {
+                        amount: formatAmountInput(selectedSlot.priceMinor),
+                      })
+                    : t('reservationForm.depositHint')
+              }
+            />
+          )}
         />
-        <SelectField
-          label="Medio del anticipo"
-          name="depositMethod"
-          value={method}
-          onChangeValue={(value) => setMethod(value as ReservationPaymentMethod)}
-          options={PAYMENT_METHOD_OPTIONS}
-          disabled={!depositMinor || repeat}
+        <Controller
+          control={control}
+          name="method"
+          render={({ field }) => (
+            <SelectField
+              label={t('reservationForm.depositMethod')}
+              name="depositMethod"
+              value={field.value}
+              onChangeValue={field.onChange}
+              options={paymentMethodOptions(t)}
+              disabled={!depositMinor || repeat}
+            />
+          )}
         />
       </div>
       <div className="max-w-[var(--container-form)]">
-        <AppInput
-          type="text"
+        <Controller
+          control={control}
           name="notes"
-          label="Nota (opcional)"
-          maxLength={500}
-          autoComplete="off"
-          value={notes}
-          onChangeText={setNotes}
+          render={({ field }) => (
+            <AppInput
+              type="text"
+              name="notes"
+              label={t('reservationForm.note')}
+              maxLength={500}
+              autoComplete="off"
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
         />
       </div>
       <div className="grid gap-sm sm:max-w-[280px]">
-        <AppButton type="submit" disabled={isPending}>
-          {isPending ? 'Guardando…' : 'Crear reserva'}
+        <AppButton type="submit" disabled={isPending || formState.isSubmitting}>
+          {isPending || formState.isSubmitting
+            ? t('reservationForm.saving')
+            : t('reservationForm.submit')}
         </AppButton>
       </div>
       <InlineError message={error} />
       <InlineStatus message={notice} />
       {skipped.length > 0 ? (
         <div role="status" className="grid gap-xs text-sm leading-[18px] text-muted">
-          <p className="m-0 font-bold text-text">Semanas omitidas ({skipped.length}):</p>
+          <p className="m-0 font-bold text-text">
+            {t('reservationForm.skippedWeeks', { count: skipped.length })}
+          </p>
           <ul className="m-0 grid gap-0 pl-md">
             {skipped.map((item) => (
               <li key={item}>{item}</li>

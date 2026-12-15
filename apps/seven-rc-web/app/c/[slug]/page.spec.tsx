@@ -6,11 +6,22 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
+  redirect: (url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  },
 }));
 vi.mock('@/lib/public-venue-api', () => ({
   fetchPublicVenue: vi.fn(),
   fetchPublicVenueAvailability: vi.fn(),
 }));
+vi.mock('@/lib/i18n-server', async () => {
+  const { createI18n } = await import('@17suit/i18n');
+  const { sevenRcResources } = await import('@17suit/module-seven-reservations-club/i18n');
+  const i18n = createI18n({ locale: 'es', resources: sevenRcResources });
+  return {
+    getServerT: (ns: 'play') => Promise.resolve({ t: i18n.getFixedT('es', ns), locale: 'es' }),
+  };
+});
 vi.mock('@/components/guest-booking-form', () => ({ GuestBookingForm: () => null }));
 
 import { fetchPublicVenue, fetchPublicVenueAvailability } from '@/lib/public-venue-api';
@@ -76,10 +87,44 @@ describe('public venue page /c/[slug]', () => {
     expect(html).toContain('Reservar');
   });
 
+  it('marks a new venue as unverified and only then', async () => {
+    const render = async () =>
+      renderToStaticMarkup(
+        await PublicVenuePage({
+          params: Promise.resolve({ slug: 'cancha-la-70' }),
+          searchParams: Promise.resolve({}),
+        }),
+      );
+    expect(await render()).not.toContain('Nuevo en 7RC');
+
+    vi.mocked(fetchPublicVenue).mockResolvedValue({ ...venue, trustLevel: 'new' } as never);
+    const html = await render();
+    expect(html).toContain('Nuevo en 7RC');
+    expect(html).toContain('Este complejo aún no está verificado');
+  });
+
   it('falls back to today for an invalid date instead of failing', async () => {
     await PublicVenuePage({
       params: Promise.resolve({ slug: 'cancha-la-70' }),
-      searchParams: Promise.resolve({ fecha: 'basura' }),
+      searchParams: Promise.resolve({ date: 'basura' }),
+    });
+
+    expect(fetchPublicVenueAvailability).toHaveBeenCalledWith('cancha-la-70', '2026-11-23');
+  });
+
+  it('clamps a date past the booking horizon to today', async () => {
+    await PublicVenuePage({
+      params: Promise.resolve({ slug: 'cancha-la-70' }),
+      searchParams: Promise.resolve({ date: '2027-12-31' }),
+    });
+
+    expect(fetchPublicVenueAvailability).toHaveBeenCalledWith('cancha-la-70', '2026-11-23');
+  });
+
+  it('clamps a past date to today', async () => {
+    await PublicVenuePage({
+      params: Promise.resolve({ slug: 'cancha-la-70' }),
+      searchParams: Promise.resolve({ date: '2026-11-01' }),
     });
 
     expect(fetchPublicVenueAvailability).toHaveBeenCalledWith('cancha-la-70', '2026-11-23');
@@ -94,5 +139,68 @@ describe('public venue page /c/[slug]', () => {
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+  it('sends links with the old Spanish params to the English URL', async () => {
+    vi.mocked(fetchPublicVenue).mockClear();
+    await expect(
+      PublicVenuePage({
+        params: Promise.resolve({ slug: 'cancha-la-70' }),
+        searchParams: Promise.resolve({ fecha: '2026-11-24' }),
+      }),
+    ).rejects.toThrow('NEXT_REDIRECT /c/cancha-la-70?date=2026-11-24');
+    expect(fetchPublicVenue).not.toHaveBeenCalled();
+  });
+
+  it('hides past slots, shows the day price range and a readable phone', async () => {
+    const [day] = availability.pitches;
+    vi.mocked(fetchPublicVenueAvailability).mockResolvedValue({
+      currency: 'COP',
+      pitches: [
+        {
+          ...day,
+          slots: [
+            {
+              startAt: '2026-11-23T13:00:00.000Z',
+              endAt: '2026-11-23T14:00:00.000Z',
+              status: 'PAST',
+              priceMinor: 8000000,
+            },
+            ...(day?.slots ?? []),
+            {
+              startAt: '2026-11-24T00:00:00.000Z',
+              endAt: '2026-11-24T01:00:00.000Z',
+              status: 'AVAILABLE',
+              priceMinor: 12000000,
+            },
+          ],
+        },
+      ],
+    } as never);
+    const html = renderToStaticMarkup(
+      await PublicVenuePage({
+        params: Promise.resolve({ slug: 'cancha-la-70' }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(html).not.toContain('Pasado');
+    expect(html).toContain('No mostramos los horarios que ya pasaron.');
+    expect(html).toMatch(/De \$\s?80\.000 a \$\s?120\.000 por turno, según la hora/);
+    expect(html).toContain('+57 300 123 4567');
+  });
+
+  it('shows a verified owner badge once the venue passed identity', async () => {
+    vi.mocked(fetchPublicVenue).mockResolvedValue({
+      ...venue,
+      trustLevel: 'identity_verified',
+    } as never);
+    const html = renderToStaticMarkup(
+      await PublicVenuePage({
+        params: Promise.resolve({ slug: 'cancha-la-70' }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(html).toContain('Dueño verificado');
+    expect(html).not.toContain('Nuevo en 7RC');
   });
 });

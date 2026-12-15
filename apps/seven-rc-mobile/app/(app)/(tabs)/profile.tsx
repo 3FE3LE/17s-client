@@ -1,73 +1,24 @@
 import { useClerk, useUser } from '@clerk/clerk-expo';
-import {
-  useCurrentUserRoleQuery,
-  useSetCurrentUserRoleMutation,
-} from '@17suit/module-seven-reservations-club/client';
-import {
-  AppBadge,
-  AppButton,
-  AppProfile,
-  GapView,
-  useAnimatedValue,
-  useAppTheme,
-} from '@17suit/ui-native';
-import { Alert, Animated, Platform, Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useTranslation } from '@17suit/i18n/react';
+import { AppProfile, GapView, useAnimatedValue, useAppTheme } from '@17suit/ui-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Screen } from '../../../components/screen';
 import { useQueryClient } from '@tanstack/react-query';
-import { humanizeError } from '../../../lib/error-messages';
-import { feedback } from '../../../lib/feedback';
 
 export default function ProfileScreen() {
+  const { t } = useTranslation('mobile');
   const { signOut } = useClerk();
   const { user } = useUser();
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const { role } = useCurrentUserRoleQuery({ userId: user?.id, enabled: Boolean(user?.id) });
-  const setRoleMutation = useSetCurrentUserRoleMutation();
   const { mode, setMode, theme } = useAppTheme();
   const [selectorWidth, setSelectorWidth] = useState(0);
 
-  const roleBadgeLabel = role === 'OWNER' ? 'Administras un complejo' : 'Reservas como jugador';
-  const nextRole = role === 'OWNER' ? 'PLAYER' : 'OWNER';
-  const nextRoleLabel = nextRole === 'OWNER' ? 'Administrar un complejo' : 'Reservar como jugador';
-
-  const switchRole = async () => {
-    try {
-      await setRoleMutation.mutateAsync(nextRole);
-      feedback.success(
-        'Modo cambiado',
-        nextRole === 'OWNER' ? 'Ahora administras complejos.' : 'Ahora reservas como jugador.',
-      );
-      router.replace('/home');
-    } catch (error) {
-      feedback.error('No se pudo cambiar el modo', humanizeError(error, 'save'));
-    }
-  };
-
-  const askSwitchRole = () => {
-    const title = '¿Cambiar de modo?';
-    const message =
-      nextRole === 'OWNER'
-        ? 'Verás tus complejos y las reservas que reciben. Tus reservas como jugador se mantienen.'
-        : 'Verás los complejos disponibles y tus reservas. Tus complejos se mantienen.';
-    if (Platform.OS === 'web') {
-      const confirmFn = (globalThis as { confirm?: (text: string) => boolean }).confirm;
-      if (confirmFn?.(`${title}\n\n${message}`)) void switchRole();
-      return;
-    }
-    Alert.alert(title, message, [
-      { text: 'Volver', style: 'cancel' },
-      { text: 'Cambiar', onPress: () => void switchRole() },
-    ]);
-  };
-
   const options = [
-    { key: 'system', label: 'Sistema', icon: 'smartphone' },
-    { key: 'dark', label: 'Oscuro', icon: 'moon' },
-    { key: 'light', label: 'Claro', icon: 'sun' },
+    { key: 'system', label: t('profile.themeSystem'), icon: 'smartphone' },
+    { key: 'dark', label: t('profile.themeDark'), icon: 'moon' },
+    { key: 'light', label: t('profile.themeLight'), icon: 'sun' },
   ] as const;
 
   const activeIndex = options.findIndex((item) => item.key === mode);
@@ -88,24 +39,13 @@ export default function ProfileScreen() {
   };
 
   return (
-    <Screen title="Perfil" subtitle="Tu cuenta y preferencias" back={false}>
+    <Screen
+      title={t('profile.title')}
+      subtitle={t('profile.subtitle')}
+      back={false}
+      showLanguageSelect
+    >
       <GapView gap="md">
-        {role ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <View style={{ flexDirection: 'row' }}>
-              <AppBadge variant={role === 'OWNER' ? 'success' : 'info'}>{roleBadgeLabel}</AppBadge>
-            </View>
-            <AppButton
-              variant="neutral"
-              onPress={askSwitchRole}
-              disabled={setRoleMutation.isPending}
-              busy={setRoleMutation.isPending}
-              accessibilityLabel={`Cambiar modo: ${nextRoleLabel}`}
-            >
-              {setRoleMutation.isPending ? 'Cambiando…' : `Cambiar modo · ${nextRoleLabel}`}
-            </AppButton>
-          </View>
-        ) : null}
         <View
           style={{
             width: '100%',
@@ -125,7 +65,7 @@ export default function ProfileScreen() {
               marginBottom: theme.spacing.sm,
             }}
           >
-            Tema
+            {t('profile.theme')}
           </Text>
           <View
             onLayout={(event) => setSelectorWidth(event.nativeEvent.layout.width)}
@@ -165,7 +105,7 @@ export default function ProfileScreen() {
                     key={item.key}
                     onPress={() => setMode(item.key)}
                     accessibilityRole="radio"
-                    accessibilityLabel={`Tema ${item.label.toLowerCase()}`}
+                    accessibilityLabel={t('profile.themeA11y', { theme: item.label.toLowerCase() })}
                     accessibilityState={{ checked: isActive }}
                     style={{
                       flex: 1,
