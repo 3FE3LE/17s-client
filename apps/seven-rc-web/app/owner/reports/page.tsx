@@ -196,7 +196,7 @@ function ReportsWorkspace() {
       ) : null}
 
       {report && !loading ? (
-        <section aria-labelledby="reporte-resumen" className="grid gap-md">
+        <section aria-labelledby="reporte-resumen" className="grid min-w-0 gap-md">
           <SectionHeader
             id="reporte-resumen"
             title={t('reports.summary.title')}
@@ -234,15 +234,23 @@ function ReportsWorkspace() {
               value={formatPercent(report.totals.occupancyRate, locale)}
             />
           </dl>
+          <p className="m-0 text-sm leading-[18px] text-muted">{t('reports.summary.basis')}</p>
 
-          <div className="overflow-x-auto">
+          {/* min-w-0: a grid child grows to the table's width and the frame cuts it; this
+              keeps it at the screen's width and scrolls it, by touch or keyboard. */}
+          <div
+            className="min-w-0 overflow-x-auto"
+            role="region"
+            aria-label={t('reports.table.caption')}
+            tabIndex={0}
+          >
             <table className="w-full min-w-[640px] border-collapse text-left text-md">
               <caption className="pb-xs text-left text-sm text-muted">
                 {t('reports.table.caption')}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col" className="py-xs pr-sm">
+                  <th scope="col" className="sticky left-0 bg-background py-xs pr-sm">
                     {t('reports.table.pitch')}
                   </th>
                   <th scope="col" className="py-xs pr-sm">
@@ -272,7 +280,7 @@ function ReportsWorkspace() {
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row" className="py-xs pr-sm">
+                  <th scope="row" className="sticky left-0 bg-background py-xs pr-sm">
                     {t('reports.table.total')}
                   </th>
                   <td className="py-xs pr-sm">{money(report.totals.collectedMinor)}</td>
@@ -328,7 +336,7 @@ function PitchRow({
   const locale = i18n.language;
   return (
     <tr className="border-t border-border">
-      <th scope="row" className="py-xs pr-sm font-medium">
+      <th scope="row" className="sticky left-0 bg-background py-xs pr-sm font-medium">
         {pitch.name}
       </th>
       <td className="py-xs pr-sm">{money(pitch.collectedMinor)}</td>

@@ -100,9 +100,18 @@ export function notificationText(
   locale: string,
 ): { title: string; detail: string } {
   const { venueName = '', pitchName = '', startAt, timezone, effectiveAt } = notification.params;
+  // A pending request is not a booking yet; a venue's first payment details were
+  // added, not changed. i18next picks the `_request` / `_first` variant.
+  const context =
+    notification.type === 'booking.new' && notification.params.status === 'pending_confirmation'
+      ? 'request'
+      : notification.type === 'payee.change_applied' && notification.params.first === 'true'
+        ? 'first'
+        : undefined;
   const title = t(`notifications:types.${notification.type}`, {
     venueName,
     legalName: notification.params.legalName ?? '',
+    context,
   });
   if (notification.type.startsWith('identity.')) {
     return { title, detail: t(`notifications:identityDetail.${notification.type.slice(9)}`) };
@@ -112,7 +121,7 @@ export function notificationText(
     const when = validInstant(effectiveAt) ? formatWhen(effectiveAt, timezone, locale) : '';
     return {
       title,
-      detail: t(`notifications:payeeDetail.${notification.type.slice(6)}`, { when }),
+      detail: t(`notifications:payeeDetail.${notification.type.slice(6)}`, { when, context }),
     };
   }
   if (!validInstant(startAt)) {

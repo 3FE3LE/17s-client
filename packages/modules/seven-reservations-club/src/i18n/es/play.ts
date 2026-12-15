@@ -139,6 +139,8 @@ export const play: CatalogShape<typeof en> = {
       deposit: ' · anticipo {{amount}}',
       noCancel:
         'Ya no se puede cancelar en línea: el complejo acepta cancelaciones hasta {{hours}} h antes.',
+      noCancelUnpaid:
+        'Si ya no vas a jugar, no pagues el anticipo: el turno se libera solo cuando vence el plazo.',
       cancel: 'Cancelar reserva',
     },
   },
