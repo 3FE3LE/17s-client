@@ -55,7 +55,7 @@ export function buttonRecipe({
   return cx(
     'items-center justify-center border font-zilla font-bold leading-[1.4] tracking-plus1_25',
     platform === 'web' &&
-      'inline-flex transition-transform duration-200 enabled:hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary/30',
+      'inline-flex transition-transform duration-200 enabled:hover:-translate-y-px',
     platform === 'native' && 'active:opacity-85',
     fullWidth ? 'w-full' : 'w-auto',
     disabled && 'cursor-not-allowed opacity-60',
@@ -140,7 +140,7 @@ export function inputRecipe({
     control: cx(
       'w-full rounded-[var(--radius-control)] border bg-surface font-zilla text-md text-text',
       platform === 'web'
-        ? 'outline-none transition-colors placeholder:text-muted'
+        ? 'transition-colors placeholder:text-muted focus-visible:border-action-primary focus-visible:outline-offset-0'
         : 'leading-[24px]',
       compact ? 'h-10' : 'h-11',
       hasLeftAccessory ? 'pl-10' : 'pl-3',

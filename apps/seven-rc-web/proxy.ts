@@ -2,8 +2,11 @@ import { createNextClerkMiddleware } from '@17suit/core/auth/next';
 import { NextResponse } from 'next/server';
 import { isFakeAuthEnabled } from '@/lib/fake-auth';
 
-const PUBLIC_AUTH_BRIDGE_ROUTES = [
+/** `/start` (owner wizard) is public; `/start/publish` is not: it needs the new account. */
+export const PUBLIC_AUTH_BRIDGE_ROUTES = [
   '/',
+  '/start',
+  '/search',
   '/c/(.*)',
   '/sign-in(.*)',
   '/sign-up(.*)',
@@ -27,8 +30,7 @@ export default function proxy(
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpg|jpeg|gif|png|svg|ttf|woff2?|ico)).*)',
-    '/(api|trpc)(.*)',
-  ],
+  // Static-looking paths (`/x.js`, `/x.png`) must run the middleware too: they can 404, and the
+  // 404 page renders the root layout, whose ClerkProvider calls `auth()` and throws (500) without it.
+  matcher: ['/((?!_next/static|_next/image|favicon\\.ico).*)', '/(api|trpc)(.*)'],
 };

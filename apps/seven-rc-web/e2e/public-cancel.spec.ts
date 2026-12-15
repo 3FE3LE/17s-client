@@ -8,7 +8,7 @@ import {
   resetStub,
 } from './support/helpers';
 
-const RESERVATION_URL = new RegExp(`/c/${SLUG}/reserva/[0-9a-f-]{36}(#.*)?$`);
+const RESERVATION_URL = new RegExp(`/c/${SLUG}/booking/[0-9a-f-]{36}(#.*)?$`);
 
 async function book(page: import('@playwright/test').Page): Promise<string> {
   const form = await openBookingForm(page);
@@ -51,7 +51,7 @@ test.describe('Public reservation: cancel, conflict and throttle', () => {
     await failNext('reserve', 409);
     await fillAndSubmit(form);
 
-    await expect(page).toHaveURL(/conflicto=1/);
+    await expect(page).toHaveURL(/conflict=1/);
     await expect(
       page.getByRole('alert').filter({ hasText: 'Otra persona acaba de reservar' }),
     ).toBeVisible();

@@ -32,6 +32,7 @@ export type CreatePitchInput = ApiInput<ApiRequestBody<'/7rc/venues/{venueId}/pi
 export type ConfigurePitchSlotsInput = ApiInput<
   ApiRequestBody<'/7rc/pitches/{pitchId}/slots', 'put'>
 >;
+export type SetPitchActiveInput = ApiInput<ApiSchema<'SetPitchActiveDto'>>;
 type ConfigurePitchSlotsResult = ApiSchema<'ConfigurePitchSlotsResponseDto'>;
 export type CreatePitchBlockInput = ApiInput<ApiSchema<'CreatePitchBlockDto'>>;
 export type UpdateVenueSettingsInput = ApiInput<ApiSchema<'UpdateVenueSettingsDto'>>;
@@ -40,6 +41,18 @@ export type ConfigurePitchPolicyInput = ApiInput<ApiSchema<'ConfigurePitchPolicy
 export type RecordReservationPaymentInput = ApiInput<ApiSchema<'RecordReservationPaymentDto'>>;
 export type MarkNoShowInput = ApiInput<ApiSchema<'MarkNoShowDto'>>;
 export type CustomerHistory = ApiSchema<'CustomerHistoryResponseDto'>;
+export type BlockedPhone = ApiSchema<'BlockedPhoneResponseDto'>;
+export type PhoneFlag = ApiSchema<'PhoneFlagResponseDto'>;
+export type BlockPhoneInput = ApiInput<ApiSchema<'BlockPhoneDto'>>;
+/** Where players send the deposit; changes wait 48 h before players see them. */
+export type VenuePayees = ApiSchema<'VenuePayeesResponseDto'>;
+export type VenuePayee = ApiSchema<'VenuePayeeResponseDto'>;
+export type PublicPayee = ApiSchema<'PublicPayeeResponseDto'>;
+export type PayeeMethod = PublicPayee['method'];
+export type SchedulePayeeInput = ApiInput<ApiSchema<'SchedulePayeeDto'>>;
+export type MyIdentity = ApiSchema<'MyIdentityResponseDto'>;
+export type IdentityRejectionReason = ApiSchema<'IdentityRejectionReason'>;
+export type RequestIdentityInput = ApiInput<ApiSchema<'RequestIdentityVerificationDto'>>;
 export type CancelReservationByOwnerInput = ApiInput<ApiSchema<'CancelReservationByOwnerDto'>>;
 export type CreateOwnerReservationInput = ApiInput<ApiSchema<'CreateOwnerReservationDto'>>;
 export type CreateRecurringReservationInput = ApiInput<ApiSchema<'CreateRecurringReservationDto'>>;
@@ -49,6 +62,10 @@ export type ReservationPaymentKind = ApiSchema<'ReservationPaymentKind'>;
 export type ReservationPaymentMethod = ApiSchema<'ReservationPaymentMethod'>;
 export type VenueSettings = ApiSchema<'VenueResponseDto'>;
 export type IntegrationStatus = ApiSchema<'IntegrationStatusResponseDto'>;
+export type PublicVenueSummary = ApiSchema<'PublicVenueSummaryDto'>;
+/** Published venue by slug (`/7rc/public/venues/{slug}`); `PublicVenue` is the player list row. */
+export type PublicVenueProfile = ApiSchema<'PublicVenueResponseDto'>;
+export type PublicVenueAvailability = ApiSchema<'PublicVenueAvailabilityResponseDto'>;
 
 export interface SevenRcApiClientOptions {
   apiBaseUrls: string[];
@@ -66,12 +83,16 @@ export interface SevenRcOwnerApi {
     pitchId: string,
     input: ConfigurePitchSlotsInput,
   ) => Promise<ConfigurePitchSlotsResult>;
+  /** Retires (false) or reopens (true) a pitch. History is kept; no new bookings while inactive. */
+  setPitchActive: (pitchId: string, input: SetPitchActiveInput) => Promise<Pitch>;
   listVenueReservations: (
     venueId: string,
     dateFrom: string,
     dateTo: string,
     cacheBuster?: string,
   ) => Promise<VenueReservation[]>;
+  /** Active blocks of every pitch of the venue overlapping a venue-local date range, one request. */
+  listVenueBlocks: (venueId: string, dateFrom: string, dateTo: string) => Promise<PitchBlock[]>;
   /** Revenue, occupancy and peak hours per pitch for a venue-local date range (max 366 days). */
   getVenueReport: (venueId: string, dateFrom: string, dateTo: string) => Promise<VenueReport>;
   confirmReservation: (reservationId: string) => Promise<ReservationBase>;
@@ -95,8 +116,23 @@ export interface SevenRcOwnerApi {
   ) => Promise<ReservationBase>;
   /** Records the no-show. With held money and an owner-decides policy, `depositOutcome` is required. */
   markNoShow: (reservationId: string, input?: MarkNoShowInput) => Promise<ReservationBase>;
+  checkInReservation: (reservationId: string) => Promise<ReservationBase>;
   /** No-shows and late cancels of a customer (by E.164 phone) at one venue. */
   getCustomerHistory: (venueId: string, phone: string) => Promise<CustomerHistory>;
+  /** Phones with no-shows or late cancels at the venue, worst first. Informative only. */
+  listPhoneFlags: (venueId: string) => Promise<PhoneFlag[]>;
+  listBlockedPhones: (venueId: string) => Promise<BlockedPhone[]>;
+  blockPhone: (venueId: string, input: BlockPhoneInput) => Promise<BlockedPhone>;
+  unblockPhone: (venueId: string, blockedId: string) => Promise<BlockedPhone>;
+  getVenuePayees: (venueId: string) => Promise<VenuePayees>;
+  /** Saves new payment details; they apply after 48 h and the owner is emailed. */
+  scheduleVenuePayee: (venueId: string, input: SchedulePayeeInput) => Promise<VenuePayees>;
+  cancelVenuePayeeChange: (venueId: string) => Promise<VenuePayees>;
+  /** The account's manual identity review (platform route, shared by the owner's venues). */
+  getMyIdentity: () => Promise<MyIdentity>;
+  /** Asks for the review call; an operator answers within `reviewHours`. */
+  requestIdentityVerification: (input: RequestIdentityInput) => Promise<MyIdentity>;
+  cancelIdentityVerification: () => Promise<MyIdentity>;
   completeReservation: (reservationId: string) => Promise<ReservationBase>;
   /**
    * Venue-side cancel; no cancellation window applies. With paid money the
@@ -220,6 +256,34 @@ export class SevenRcApiError extends Error {
     this.payload = payload;
   }
 
+  /** Stable catalog key from the server error contract (`errorKey`), when present. */
+  get errorKey(): string | undefined {
+    const value = this.field('errorKey');
+    return typeof value === 'string' && value.length > 0 ? value : undefined;
+  }
+
+  /** Interpolation values for the `errorKey` text (`params` of the contract). */
+  get params(): Record<string, string | number> | undefined {
+    const value = this.field('params');
+    return value && typeof value === 'object'
+      ? (value as Record<string, string | number>)
+      : undefined;
+  }
+
+  /** Per-property validator messages from the server error contract (`fields`), when present. */
+  get fields(): Record<string, string[]> | undefined {
+    const value = this.field('fields');
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, string[]>)
+      : undefined;
+  }
+
+  private field(name: string): unknown {
+    return this.payload && typeof this.payload === 'object'
+      ? (this.payload as Record<string, unknown>)[name]
+      : undefined;
+  }
+
   /** Reservations that overlap a rejected pitch block (409 from the block endpoint). */
   get conflicts(): ReservationBase[] {
     const value =
@@ -230,13 +294,18 @@ export class SevenRcApiError extends Error {
   }
 }
 
-function createRequest(options: SevenRcApiClientOptions) {
+/** `getAccessToken: null` builds an anonymous client for the public (`/7rc/public`) routes. */
+function createRequest(
+  options: Omit<SevenRcApiClientOptions, 'getAccessToken'> & {
+    getAccessToken: SevenRcApiClientOptions['getAccessToken'] | null;
+  },
+) {
   const apiBaseUrls = normalizeApiBaseUrls(options.apiBaseUrls);
   const { getAccessToken, timeoutMs = 8_000 } = options;
 
   return async function request<T>(path: string, init: RequestInit): Promise<T> {
-    const token = await getAccessToken();
-    if (!token) {
+    const token = getAccessToken ? await getAccessToken() : null;
+    if (getAccessToken && !token) {
       throw new Error('Unauthorized');
     }
 
@@ -258,7 +327,7 @@ function createRequest(options: SevenRcApiClientOptions) {
             ...init,
             headers: {
               Accept: 'application/json',
-              Authorization: `Bearer ${token}`,
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
               ...(init.headers ?? {}),
             },
           },
@@ -337,6 +406,15 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
         },
       );
     },
+    setPitchActive(pitchId, input) {
+      return request<Pitch>(apiPath('/7rc/pitches/{pitchId}/active', { pitchId }), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(input),
+      });
+    },
     listVenueReservations(venueId, dateFrom, dateTo, cacheBuster) {
       const query = new URLSearchParams({ dateFrom, dateTo });
       if (cacheBuster) {
@@ -348,6 +426,13 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
           method: 'GET',
           cache: 'no-store',
         },
+      );
+    },
+    listVenueBlocks(venueId, dateFrom, dateTo) {
+      const query = new URLSearchParams({ dateFrom, dateTo });
+      return request<PitchBlock[]>(
+        `${apiPath('/7rc/venues/{venueId}/blocks', { venueId })}?${query}`,
+        { method: 'GET', cache: 'no-store' },
       );
     },
     getVenueReport(venueId, dateFrom, dateTo) {
@@ -407,6 +492,12 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
         },
       );
     },
+    checkInReservation(reservationId) {
+      return request<ReservationBase>(
+        apiPath('/7rc/reservations/{id}/check-in', { id: reservationId }),
+        { method: 'POST' },
+      );
+    },
     markNoShow(reservationId, input) {
       return request<ReservationBase>(
         apiPath('/7rc/reservations/{id}/no-show', { id: reservationId }),
@@ -422,6 +513,59 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
         `${apiPath('/7rc/venues/{venueId}/customer-history', { venueId })}?phone=${encodeURIComponent(phone)}`,
         { method: 'GET' },
       );
+    },
+    listPhoneFlags(venueId) {
+      return request<PhoneFlag[]>(apiPath('/7rc/venues/{venueId}/phone-flags', { venueId }), {
+        method: 'GET',
+      });
+    },
+    listBlockedPhones(venueId) {
+      return request<BlockedPhone[]>(apiPath('/7rc/venues/{venueId}/blocked-phones', { venueId }), {
+        method: 'GET',
+      });
+    },
+    blockPhone(venueId, input) {
+      return request<BlockedPhone>(apiPath('/7rc/venues/{venueId}/blocked-phones', { venueId }), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+    },
+    unblockPhone(venueId, blockedId) {
+      return request<BlockedPhone>(
+        apiPath('/7rc/venues/{venueId}/blocked-phones/{blockedId}', { venueId, blockedId }),
+        { method: 'DELETE' },
+      );
+    },
+    getVenuePayees(venueId) {
+      return request<VenuePayees>(apiPath('/7rc/venues/{venueId}/payee', { venueId }), {
+        method: 'GET',
+      });
+    },
+    scheduleVenuePayee(venueId, input) {
+      return request<VenuePayees>(apiPath('/7rc/venues/{venueId}/payee', { venueId }), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+    },
+    cancelVenuePayeeChange(venueId) {
+      return request<VenuePayees>(apiPath('/7rc/venues/{venueId}/payee/pending', { venueId }), {
+        method: 'DELETE',
+      });
+    },
+    getMyIdentity() {
+      return request<MyIdentity>('/identity/verification', { method: 'GET', cache: 'no-store' });
+    },
+    requestIdentityVerification(input) {
+      return request<MyIdentity>('/identity/verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+    },
+    cancelIdentityVerification() {
+      return request<MyIdentity>('/identity/verification', { method: 'DELETE' });
     },
     completeReservation(reservationId) {
       return request<ReservationBase>(
@@ -534,6 +678,38 @@ export function createSevenRcPlayerApi(options: SevenRcApiClientOptions): SevenR
         {
           method: 'POST',
         },
+      );
+    },
+  };
+}
+
+/** No-account reads: venue directory, venue profile and availability by slug. */
+export interface SevenRcPublicApi {
+  searchVenues: (query?: string) => Promise<PublicVenueSummary[]>;
+  getVenue: (slug: string) => Promise<PublicVenueProfile>;
+  getAvailability: (slug: string, date: string) => Promise<PublicVenueAvailability>;
+}
+
+export function createSevenRcPublicApi(
+  options: Omit<SevenRcApiClientOptions, 'getAccessToken'>,
+): SevenRcPublicApi {
+  const request = createRequest({ ...options, getAccessToken: null });
+  const venuePath = (slug: string) => `/7rc/public/venues/${encodeURIComponent(slug)}`;
+  return {
+    searchVenues(query) {
+      const term = query?.trim();
+      return request<PublicVenueSummary[]>(
+        term ? `/7rc/public/venues?q=${encodeURIComponent(term)}` : '/7rc/public/venues',
+        { method: 'GET' },
+      );
+    },
+    getVenue(slug) {
+      return request<PublicVenueProfile>(venuePath(slug), { method: 'GET' });
+    },
+    getAvailability(slug, date) {
+      return request<PublicVenueAvailability>(
+        `${venuePath(slug)}/availability?date=${encodeURIComponent(date)}`,
+        { method: 'GET' },
       );
     },
   };

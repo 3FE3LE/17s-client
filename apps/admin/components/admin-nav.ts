@@ -1,9 +1,10 @@
 import { CreditCard, Gauge, type AppWorkspaceNavItem, type LucideIcon } from '@17suit/ui';
 import { consoleSections, type SectionKey } from '@/lib/sections';
-import { Building2Icon, ChartColumnIcon, ToggleRightIcon } from './admin-icons';
+import { Building2Icon, ChartColumnIcon, IdCardIcon, ToggleRightIcon } from './admin-icons';
 
 export const sectionIcons: Record<SectionKey, LucideIcon> = {
   overview: Gauge,
+  identity: IdCardIcon,
   tenants: Building2Icon,
   'feature-flags': ToggleRightIcon,
   billing: CreditCard,

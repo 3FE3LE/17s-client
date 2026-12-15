@@ -3,3 +3,7 @@
 /playwright-report/
 /playwright/.cache/
 /.next-e2e/
+/.next-e2e-real/
+
+# clerk configuration (can include secrets)
+/.clerk/

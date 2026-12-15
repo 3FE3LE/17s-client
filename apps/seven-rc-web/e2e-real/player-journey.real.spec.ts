@@ -1,16 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { signInAs } from './support/session';
 
-test('new player picks the role and sees the seeded venue on /play', async ({ context, page }) => {
+test('a new account lands on /play with no role step and sees the seeded venue', async ({
+  context,
+  page,
+}) => {
   await signInAs(context, 'player');
 
   await page.goto('/');
-  await expect(page).toHaveURL(/\/onboarding\/role/);
-  await page.getByRole('button', { name: 'Continuar como jugador' }).click();
   await expect(page).toHaveURL(/\/play/);
   await expect(page.getByText('Cancha La 70').first()).toBeVisible();
 
-  // The role persists: reloading the root goes straight back to the player home.
-  await page.goto('/');
+  // The old role picker URL no longer exists as a step.
+  await page.goto('/onboarding/role');
   await expect(page).toHaveURL(/\/play/);
 });

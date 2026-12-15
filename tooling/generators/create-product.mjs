@@ -246,7 +246,7 @@ copyTemplateFiles(
     'postcss.config.mjs',
     'proxy.ts',
     'tsconfig.json',
-    'vercel.mjs',
+    'vercel.json',
   ],
   webReplacements,
 );
@@ -364,7 +364,7 @@ function fenceContent(slug, kind) {
     kind === 'web'
       ? [
           '- `apps/' + slug + '/proxy.ts` — auth bridge; coordinate with auth-owner.',
-          '- `apps/' + slug + '/vercel.mjs` — Vercel project wiring.',
+          '- `apps/' + slug + '/vercel.json` — Vercel project wiring.',
         ].join('\n')
       : '- `apps/' + slug + '/app.json` — Expo project config (slug, bundle id, scheme).';
   return `# ${slug} — Local Agent Directives
@@ -469,7 +469,7 @@ function agentStub(slug, kind) {
 ## Do Not Touch
 
 - \`proxy.ts\` (web) / \`app.json\` (mobile) — auth/Expo config; coordinate with owner.
-- \`vercel.mjs\` (web) — Vercel project wiring.
+- \`vercel.json\` (web) — Vercel project wiring.
 - \`pnpm-lock.yaml\` — only via \`pnpm install\` in this app dir.
 - \`packages/core/src/api-schema.ts\` — generated; regenerate, don't hand-edit.
 
