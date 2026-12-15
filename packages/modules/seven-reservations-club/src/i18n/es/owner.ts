@@ -397,6 +397,8 @@ export const owner: CatalogShape<typeof en> = {
       title: 'Resumen',
       exportCsv: 'Exportar CSV',
       empty: 'No hay reservas en este período. Prueba con un rango más amplio.',
+      basis:
+        'Cobrado y por cobrar suman las reservas cuyo turno cae en el período, sin importar cuándo se pagaron.',
     },
     columns: {
       collected: 'Cobrado',

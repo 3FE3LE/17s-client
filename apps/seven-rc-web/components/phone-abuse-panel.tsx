@@ -23,7 +23,7 @@ import {
 } from '@/lib/owner-queries';
 import { E164_PATTERN, normalizePhone } from '@/lib/phone';
 import { describeError } from '@/lib/seven-rc-errors';
-import { formatSlotWhen, safeTimeZone } from '@/lib/seven-rc-format';
+import { formatSlotWhen, safeTimeZone, formatPhoneDisplay } from '@/lib/seven-rc-format';
 
 const REASON_MAX = 200;
 const SERVER_FIELD_MAP = { phone: 'phone', reason: 'reason' } as const;
@@ -136,7 +136,7 @@ export function PhoneAbusePanel({ venue }: { venue: OwnerVenue }) {
                     key={flag.phone}
                     className="flex flex-wrap items-center gap-sm rounded-[var(--radius-lg)] border border-border-strong bg-background p-md text-sm leading-[18px] text-text"
                   >
-                    <span className="font-bold">{flag.phone}</span>
+                    <span className="font-bold">{formatPhoneDisplay(flag.phone)}</span>
                     <span>{t('abuse.flags.noShows', { count: flag.noShows })}</span>
                     <span>{t('abuse.flags.lateCancels', { count: flag.lateCancels })}</span>
                     {flag.lastNoShowAt ? (
@@ -182,7 +182,7 @@ export function PhoneAbusePanel({ venue }: { venue: OwnerVenue }) {
                     key={item.id}
                     className="flex flex-wrap items-center gap-sm rounded-[var(--radius-lg)] border border-border-strong bg-background p-md text-sm leading-[18px] text-text"
                   >
-                    <span className="font-bold">{item.phone}</span>
+                    <span className="font-bold">{formatPhoneDisplay(item.phone)}</span>
                     {item.reason ? <span>{item.reason}</span> : null}
                     <span className="text-muted">
                       {t('abuse.blocked.since', {

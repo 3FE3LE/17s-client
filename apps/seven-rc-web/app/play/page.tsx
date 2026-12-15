@@ -44,6 +44,7 @@ import {
   reservationStatus,
   safeTimeZone,
   sportLabel,
+  formatPhoneDisplay,
 } from '@/lib/seven-rc-format';
 import {
   useCancelReservationMutation,
@@ -1079,7 +1080,7 @@ function BookingSuccess({
                   href={`tel:${venue.contactPhone.replace(/[^\d+]/g, '')}`}
                   className="text-text underline underline-offset-2"
                 >
-                  {venue.contactPhone}
+                  {formatPhoneDisplay(venue.contactPhone)}
                 </a>
               </p>
             ) : null}
@@ -1312,7 +1313,10 @@ function ReservationItem({
         ) : null}
         {isActive && !holdExpired && onCancel && !canCancel ? (
           <p className="m-0 text-sm leading-[18px] text-muted">
-            {t('mine.item.noCancel', { hours: windowHours })}
+            {/* An unpaid request on hold needs no cancelling: it lets go by itself. */}
+            {isPending && reservation.holdExpiresAt && reservation.paidMinor === 0
+              ? t('mine.item.noCancelUnpaid')
+              : t('mine.item.noCancel', { hours: windowHours })}
           </p>
         ) : null}
       </div>
@@ -1396,7 +1400,7 @@ function PendingPaymentInfo({
             href={`tel:${phone.replace(/[^\d+]/g, '')}`}
             className="font-bold text-text underline underline-offset-2"
           >
-            {phone}
+            {formatPhoneDisplay(phone)}
           </a>
         </p>
       ) : null}

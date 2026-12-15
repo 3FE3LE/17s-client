@@ -18,6 +18,7 @@ export const notifications = {
   types: {
     booking: {
       new: 'New booking at {{venueName}}',
+      new_request: 'New booking request at {{venueName}}',
       cancelled_by_player: 'A player cancelled at {{venueName}}',
       confirmed: '{{venueName}} confirmed your booking',
       rejected: '{{venueName}} declined your booking',
@@ -26,6 +27,7 @@ export const notifications = {
     payee: {
       change_scheduled: 'Payment details are changing at {{venueName}}',
       change_applied: 'New payment details are active at {{venueName}}',
+      change_applied_first: 'Payment details added at {{venueName}}',
     },
     identity: {
       review_requested: 'Identity review requested: {{legalName}}',
@@ -37,6 +39,7 @@ export const notifications = {
   payeeDetail: {
     change_scheduled: 'They apply on {{when}}. Not you? Review your venues now.',
     change_applied: 'Players now see the new details.',
+    change_applied_first: "Players see them now. Wasn't you? Check your venues now.",
   },
   identityDetail: {
     review_requested: 'Call them within 24 h. Open the review queue.',

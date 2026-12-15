@@ -39,7 +39,8 @@ export type OwnerActionKind =
   | 'cancel'
   | 'cancel_series';
 /** Where the caller announces the result; opaque to the hook, echoed back in callbacks. */
-export type NoticeArea = 'pending' | 'agenda';
+/** Where the outcome is announced: pending requests, today's agenda or the upcoming days. */
+export type NoticeArea = 'pending' | 'agenda' | 'upcoming';
 
 const ACTION_TONE: Record<OwnerActionKind, 'primary' | 'destructive'> = {
   confirm: 'primary',

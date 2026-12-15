@@ -20,6 +20,7 @@ export const notifications: CatalogShape<typeof en> = {
   types: {
     booking: {
       new: 'Nueva reserva en {{venueName}}',
+      new_request: 'Nueva solicitud de reserva en {{venueName}}',
       cancelled_by_player: 'Un jugador canceló en {{venueName}}',
       confirmed: '{{venueName}} confirmó tu reserva',
       rejected: '{{venueName}} rechazó tu reserva',
@@ -28,6 +29,7 @@ export const notifications: CatalogShape<typeof en> = {
     payee: {
       change_scheduled: 'Cambian los datos de pago de {{venueName}}',
       change_applied: 'Datos de pago nuevos activos en {{venueName}}',
+      change_applied_first: 'Datos de pago agregados en {{venueName}}',
     },
     identity: {
       review_requested: 'Verificación de identidad pedida: {{legalName}}',
@@ -39,6 +41,7 @@ export const notifications: CatalogShape<typeof en> = {
   payeeDetail: {
     change_scheduled: 'Se aplican el {{when}}. ¿No fuiste tú? Revisa tus complejos ya.',
     change_applied: 'Los jugadores ya ven los datos nuevos.',
+    change_applied_first: 'Los jugadores ya los ven. ¿No fuiste tú? Revisa tus complejos ya.',
   },
   identityDetail: {
     review_requested: 'Llámalo antes de 24 h. Abre la cola de revisión.',

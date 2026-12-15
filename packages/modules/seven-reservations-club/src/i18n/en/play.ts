@@ -137,6 +137,8 @@ export const play = {
       deposit: ' · deposit {{amount}}',
       noCancel:
         'It can no longer be cancelled online: the venue accepts cancellations up to {{hours}} h before.',
+      noCancelUnpaid:
+        "If you won't play, don't pay the deposit: the slot frees up by itself when the deadline passes.",
       cancel: 'Cancel booking',
     },
   },

@@ -394,6 +394,8 @@ export const owner = {
       title: 'Summary',
       exportCsv: 'Export CSV',
       empty: 'No bookings in this period. Try a wider range.',
+      basis:
+        'Collected and outstanding add up bookings whose slot falls in the period, whenever they were paid.',
     },
     columns: {
       collected: 'Collected',

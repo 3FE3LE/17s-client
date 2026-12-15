@@ -65,6 +65,36 @@ describe('payment-details notices', () => {
   });
 });
 
+describe('owner notice variants', () => {
+  it('calls a pending booking a request', () => {
+    const text = notificationText(
+      { type: 'booking.new', params: { ...params, status: 'pending_confirmation' } },
+      tFor('es'),
+      'es',
+    );
+    expect(text.title).toBe('Nueva solicitud de reserva en Cancha La 70');
+    expect(
+      notificationText(
+        { type: 'booking.new', params: { ...params, status: 'confirmed' } },
+        tFor('es'),
+        'es',
+      ).title,
+    ).toBe('Nueva reserva en Cancha La 70');
+  });
+
+  it("says a venue's first payment details were added, not changed", () => {
+    const text = notificationText(
+      { type: 'payee.change_applied', params: { venueName: 'Cancha La 70', first: 'true' } },
+      tFor('es'),
+      'es',
+    );
+    expect(text).toEqual({
+      title: 'Datos de pago agregados en Cancha La 70',
+      detail: 'Los jugadores ya los ven. ¿No fuiste tú? Revisa tus complejos ya.',
+    });
+  });
+});
+
 describe('notificationHref', () => {
   it('sends owner notices to /owner and player notices to /play', () => {
     expect(notificationHref({ type: 'booking.new' })).toBe('/owner');

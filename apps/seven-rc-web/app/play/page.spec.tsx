@@ -111,6 +111,49 @@ describe('/play page', () => {
     expect(screen.getByRole('note').textContent).toContain('Si no es Cancha La 70 SAS');
   });
 
+  it('tells an unpaid request inside the window that it frees up by itself', () => {
+    const startAt = new Date(Date.now() + 5 * 3_600_000);
+    myReservations.mockReturnValue([
+      {
+        id: 'r2',
+        status: 'pending_confirmation',
+        source: 'online',
+        startAt: startAt.toISOString(),
+        endAt: new Date(startAt.getTime() + 3_600_000).toISOString(),
+        priceMinor: 12_000_000,
+        depositMinor: 6_000_000,
+        paidMinor: 0,
+        currency: 'COP',
+        paymentStatus: 'unpaid',
+        holdExpiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+        policySnapshot: {
+          version: 1,
+          depositPercent: 50,
+          depositFromMinutes: 0,
+          holdMinutes: 30,
+          cancellationWindowHours: 24,
+          paymentInstructions: null,
+          lateCancelDeposit: 'retain',
+          noShowDeposit: 'retain',
+          conditionsText: null,
+        },
+        venue: {
+          id: 'v1',
+          name: 'Cancha La 70',
+          timezone: 'America/Bogota',
+          contactPhone: null,
+          paymentInstructions: null,
+        },
+        pitch: { id: 'p1', name: 'Cancha 1', sportType: 'futbol-7' },
+        payee: null,
+      },
+    ]);
+    render(<PlayPage />);
+
+    expect(screen.getByText(/no pagues el anticipo: el turno se libera solo/)).toBeTruthy();
+    expect(screen.queryByText(/Ya no se puede cancelar en línea/)).toBeNull();
+  });
+
   describe('booking summary terms', () => {
     function offer(startInHours: number) {
       const start = new Date(Date.now() + startInHours * 3_600_000);

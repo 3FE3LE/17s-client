@@ -1,21 +1,11 @@
 'use client';
 
 import { useTranslation } from '@17suit/i18n/react';
-import type { TranslateFn } from '@17suit/i18n';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  AppBadge,
-  AppButton,
-  AppFrame,
-  AppInput,
-  CalendarClock,
-  CheckCircle2,
-  Inbox,
-  cx,
-} from '@17suit/ui';
+import { AppButton, AppFrame, AppInput, CalendarClock, CheckCircle2, Inbox, cx } from '@17suit/ui';
 import { PitchPolicyForm } from '@/components/pitch-policy-form';
 import { PitchPriceRules } from '@/components/pitch-price-rules';
 import { IntegrationNotice } from '@/components/integration-notice';
@@ -46,6 +36,7 @@ import {
 import { VenuePayeeForm } from '@/components/venue-payee-form';
 import { PitchBlocksSection } from '@/components/pitch-blocks';
 import { customerLabel } from '@/lib/owner-reservation-view';
+import { ReservationDetails } from '@/components/reservation-details';
 import { CreatePitchForm } from '@/components/create-pitch-form';
 import { PublishVenueForm } from '@/components/publish-venue-form';
 import { VenueIdentityForm } from '@/components/venue-identity-form';
@@ -62,11 +53,6 @@ import {
   addDaysToDateKey,
   dateKeyInTimeZone,
   formatLongDate,
-  formatMoneyMinor,
-  formatSlotWhen,
-  formatTime,
-  formatTimeRange,
-  reservationStatus,
   safeTimeZone,
   sportLabel,
 } from '@/lib/seven-rc-format';
@@ -87,6 +73,7 @@ const PENDING_POLL_MS = 30_000;
 const SETTLED_ROW_MS = 2_500;
 const PENDING_HEADING_ID = 'pendientes-title';
 const TODAY_HEADING_ID = 'hoy-title';
+const UPCOMING_HEADING_ID = 'proximos-title';
 const INACTIVE_STATUSES = new Set(['cancelled', 'rejected', 'expired']);
 
 type SettledOutcome = 'confirmed' | 'rejected';
@@ -379,12 +366,13 @@ function OwnerWorkspace() {
       if (kind === 'reject') settleRow(reservation, 'rejected');
       // These remove the row or its menu, so focus moves to where the result is announced.
       if (kind === 'cancel' || kind === 'cancel_series' || kind === 'no_show')
-        focusById(TODAY_HEADING_ID);
+        focusById(area === 'upcoming' ? UPCOMING_HEADING_ID : TODAY_HEADING_ID);
     },
     onPaymentRecorded: ({ reservation, area, message, confirmed }) => {
       setNotice({ area, message });
       if (confirmed) settleRow(reservation, 'confirmed');
-      else if (reservation.status === 'no_show') focusById(TODAY_HEADING_ID);
+      else if (reservation.status === 'no_show')
+        focusById(area === 'upcoming' ? UPCOMING_HEADING_ID : TODAY_HEADING_ID);
     },
   });
   const openAction = (kind: OwnerActionKind, reservation: VenueReservation, area: NoticeArea) => {
@@ -657,12 +645,13 @@ function OwnerWorkspace() {
 
       {selectedVenue && view === 'bookings' ? (
         <>
-          <section aria-labelledby="proximos-title" className="grid gap-md">
+          <section aria-labelledby={UPCOMING_HEADING_ID} className="grid gap-md">
             <SectionHeader
-              id="proximos-title"
+              id={UPCOMING_HEADING_ID}
               title={t('page.upcoming.title')}
               description={t('page.upcoming.description')}
             />
+            <InlineStatus message={notice?.area === 'upcoming' ? notice.message : null} />
             <fieldset className="m-0 grid max-w-[var(--container-form)] grid-cols-2 gap-sm border-0 p-0">
               <legend className="mb-xs p-0 text-sm leading-[1.5] text-muted">
                 {t('page.upcoming.dates')}
@@ -713,8 +702,8 @@ function OwnerWorkspace() {
                         reservations={dayReservations}
                         timeZone={timeZone}
                         now={now}
-                        onAction={(kind, reservation) => openAction(kind, reservation, 'agenda')}
-                        onPayment={(reservation) => openPayment(reservation, 'agenda')}
+                        onAction={(kind, reservation) => openAction(kind, reservation, 'upcoming')}
+                        onPayment={(reservation) => openPayment(reservation, 'upcoming')}
                       />
                     </div>
                   ))}
@@ -856,119 +845,6 @@ function SetupChecklist({
         ))}
       </ol>
     </section>
-  );
-}
-
-function holdLabel(
-  holdExpiresAt: string,
-  timeZone: string,
-  now: number,
-  t: TranslateFn,
-  locale: string,
-): string {
-  const expired = new Date(holdExpiresAt).getTime() <= now;
-  const sameDay =
-    dateKeyInTimeZone(holdExpiresAt, timeZone) === dateKeyInTimeZone(new Date(now), timeZone);
-  const time = formatTime(holdExpiresAt, timeZone, locale);
-  const when = sameDay
-    ? time
-    : t('page.hold.atDate', {
-        time,
-        date: formatLongDate(dateKeyInTimeZone(holdExpiresAt, timeZone), locale),
-      });
-  return expired ? t('page.hold.expired', { when }) : t('page.hold.expires', { when });
-}
-
-function ReservationDetails({
-  reservation,
-  timeZone,
-  now,
-  showDate = false,
-  hideStatus = false,
-  pendingInfo = false,
-}: {
-  reservation: VenueReservation;
-  timeZone: string;
-  now: number;
-  showDate?: boolean;
-  hideStatus?: boolean;
-  pendingInfo?: boolean;
-}) {
-  const { t, i18n } = useTranslation('owner');
-  const locale = i18n.language;
-  const status = reservationStatus(reservation.status, t);
-  const meta = [
-    reservation.priceMinor > 0
-      ? formatMoneyMinor(reservation.priceMinor, reservation.currency, locale)
-      : t('page.details.priceUndefined'),
-    !pendingInfo && reservation.depositMinor > 0
-      ? t('page.details.deposit', {
-          amount: formatMoneyMinor(reservation.depositMinor, reservation.currency, locale),
-        })
-      : null,
-    reservation.paidMinor > 0
-      ? t('page.details.paid', {
-          amount: formatMoneyMinor(reservation.paidMinor, reservation.currency, locale),
-        })
-      : null,
-    reservation.invitedCount > 0
-      ? t('page.details.guests', { count: reservation.invitedCount })
-      : null,
-  ].filter(Boolean);
-  const phone = reservation.customerPhone?.trim() || null;
-  return (
-    <div className="grid min-w-0 gap-xs">
-      <div className="flex flex-wrap items-center gap-sm">
-        <p className="m-0 break-words font-bold leading-[1.3] text-text">
-          {customerLabel(reservation, t)}
-        </p>
-        {hideStatus ? null : <AppBadge variant={status.variant}>{status.label}</AppBadge>}
-      </div>
-      <p className="m-0 text-md leading-[1.5] text-text first-letter:uppercase">
-        {reservation.pitch.name} ·{' '}
-        {showDate
-          ? formatSlotWhen(reservation.startAt, reservation.endAt, timeZone, locale)
-          : formatTimeRange(reservation.startAt, reservation.endAt, timeZone, locale)}
-      </p>
-      {pendingInfo ? (
-        <p className="m-0 text-sm leading-[18px] text-text">
-          {reservation.holdExpiresAt ? (
-            <span className="font-bold">
-              {holdLabel(reservation.holdExpiresAt, timeZone, now, t, locale)}
-            </span>
-          ) : null}
-          {reservation.holdExpiresAt && reservation.depositMinor > 0 ? ' · ' : null}
-          {reservation.depositMinor > 0
-            ? owesDeposit(reservation)
-              ? t('page.details.depositUnrecorded', {
-                  amount: formatMoneyMinor(reservation.depositMinor, reservation.currency, locale),
-                })
-              : t('page.details.depositRecorded', {
-                  amount: formatMoneyMinor(reservation.depositMinor, reservation.currency, locale),
-                })
-            : null}
-        </p>
-      ) : null}
-      {meta.length > 0 || phone ? (
-        <p className="m-0 text-sm leading-[18px] text-muted">
-          {meta.join(' · ')}
-          {meta.length > 0 && phone ? ' · ' : null}
-          {phone ? (
-            <a
-              href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-              className="text-text underline underline-offset-2"
-            >
-              {phone}
-            </a>
-          ) : null}
-        </p>
-      ) : null}
-      {reservation.notes ? (
-        <p className="m-0 break-words text-sm leading-[18px] text-muted">
-          {t('page.details.note')} {reservation.notes}
-        </p>
-      ) : null}
-    </div>
   );
 }
 
