@@ -20,4 +20,12 @@ describe('createI18n', () => {
     expect(a.language).toBe('en');
     expect(b.language).toBe('es');
   });
+  it('collapses the double period after a value that ends in one, not an ellipsis', () => {
+    const i18n = createI18n({
+      locale: 'es',
+      resources: { en: { demo: { created: 'Created: {{when}}.', saving: 'Saving...' } }, es: {} },
+    });
+    expect(i18n.t('created', { ns: 'demo', when: '9:00 p. m.' })).toBe('Created: 9:00 p. m.');
+    expect(i18n.t('saving', { ns: 'demo' })).toBe('Saving...');
+  });
 });

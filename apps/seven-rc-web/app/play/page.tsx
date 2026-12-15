@@ -84,6 +84,18 @@ const DAY_PARTS = [
   { key: 'noche', label: 'evening', from: 18, to: 24 },
 ] as const;
 
+/** A clock hour as the locale writes it ("6:00 p. m."), independent of the venue's zone. */
+function hourLabel(hour: number, locale: string): string {
+  return formatTime(new Date(Date.UTC(2000, 0, 1, hour)).toISOString(), 'UTC', locale);
+}
+
+/** "antes de 12:00 p. m.", "12:00 p. m. a 6:00 p. m.", "desde 6:00 p. m.": where 6 p. m. falls. */
+function dayPartRange(from: number, to: number, t: PlayT, locale: string): string {
+  if (from === 0) return t('dayParts.before', { time: hourLabel(to, locale) });
+  if (to === 24) return t('dayParts.from', { time: hourLabel(from, locale) });
+  return t('dayParts.between', { from: hourLabel(from, locale), to: hourLabel(to, locale) });
+}
+
 function slotUnavailableLabel(status: string, t: PlayT): string {
   switch (status) {
     case 'RESERVED':
@@ -729,8 +741,12 @@ function SlotPicker({
   onNextDay: () => void;
   hasNextDay: boolean;
 }) {
-  const { t } = useTranslation('play');
+  const { t, i18n } = useTranslation('play');
+  const locale = i18n.language;
   const availableCount = slots.filter((slot) => slot.status === 'AVAILABLE').length;
+  // A turn that already started can't be booked: it is noise, not context. Taken
+  // ones stay, struck through, so the player sees how the day fills up.
+  const upcoming = slots.filter((slot) => slot.status !== 'PAST');
 
   return (
     <fieldset className="m-0 grid min-w-0 gap-sm border-0 p-0">
@@ -765,7 +781,7 @@ function SlotPicker({
             {t('slots.free', { count: availableCount })}
           </p>
           {DAY_PARTS.map((part) => {
-            const partSlots = slots.filter((slot) => {
+            const partSlots = upcoming.filter((slot) => {
               const hour = hourInTimeZone(slot.startAt, timeZone);
               return hour >= part.from && hour < part.to;
             });
@@ -778,6 +794,8 @@ function SlotPicker({
                   className="m-0 mt-xs text-sm font-bold leading-[18px] text-muted"
                 >
                   {t(`dayParts.${part.label}`)}
+                  {' · '}
+                  <span className="font-normal">{dayPartRange(part.from, part.to, t, locale)}</span>
                 </h3>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-sm">
                   {partSlots.map((slot) => (

@@ -16,7 +16,7 @@ export const play: CatalogShape<typeof en> = {
   },
   reserve: {
     invitedRange: 'Los invitados deben ser entre 0 y 50.',
-    subtitle: 'Elige complejo, cancha, día y horario. Solo ves los turnos que están libres.',
+    subtitle: 'Elige complejo, cancha, día y horario. Los turnos ocupados aparecen tachados.',
     heading: 'Nueva reserva',
     pickSlot: 'Elige un horario disponible para reservar.',
     sendFailed: 'No se pudo enviar la reserva.',
@@ -37,6 +37,9 @@ export const play: CatalogShape<typeof en> = {
     morning: 'Mañana',
     afternoon: 'Tarde',
     evening: 'Noche',
+    before: 'antes de {{time}}',
+    between: '{{from}} a {{to}}',
+    from: 'desde {{time}}',
   },
   slotUnavailable: {
     RESERVED: 'reservado',

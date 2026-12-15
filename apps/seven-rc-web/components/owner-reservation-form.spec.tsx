@@ -11,22 +11,25 @@ vi.mock('@/lib/owner-queries', () => ({
   useCreateRecurringReservationMutation: () => ({ mutateAsync: createSeries, isPending: false }),
   useRecordReservationPaymentMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+const FREE_SLOT = {
+  startAt: '2026-10-10T01:00:00.000Z',
+  endAt: '2026-10-10T02:00:00.000Z',
+  status: 'AVAILABLE',
+  priceMinor: 5_000_000,
+};
+const PAST_SLOT = {
+  startAt: '2026-10-09T23:00:00.000Z',
+  endAt: '2026-10-10T00:00:00.000Z',
+  status: 'PAST',
+  priceMinor: 5_000_000,
+};
+const availability = vi.hoisted(() => ({ slots: [] as unknown[] }));
 vi.mock('@/lib/player-queries', () => ({
   usePitchAvailabilityQuery: () => ({
     isLoading: false,
     error: null,
     refetch: vi.fn(),
-    data: {
-      currency: 'COP',
-      slots: [
-        {
-          startAt: '2026-10-10T01:00:00.000Z',
-          endAt: '2026-10-10T02:00:00.000Z',
-          status: 'AVAILABLE',
-          priceMinor: 5_000_000,
-        },
-      ],
-    },
+    data: { currency: 'COP', slots: availability.slots },
   }),
 }));
 
@@ -54,6 +57,7 @@ async function fillBase() {
 }
 
 beforeEach(() => {
+  availability.slots = [FREE_SLOT];
   createOne.mockReset();
   createSeries.mockReset();
 });
@@ -163,5 +167,20 @@ describe('OwnerReservationSection prefill', () => {
     renderForm({ prefill: { minute: 9 * 60 } });
 
     expect(screen.getByRole<HTMLInputElement>('radio', { name: /^8:00/ }).checked).toBe(false);
+  });
+
+  describe('OwnerReservationSection past turns', () => {
+    it('hides turns that already started', () => {
+      availability.slots = [PAST_SLOT, FREE_SLOT];
+      renderForm();
+      expect(screen.queryByRole('radio', { name: /^6:00/ })).toBeNull();
+      expect(screen.getByRole('radio', { name: /^8:00/ })).toBeTruthy();
+    });
+
+    it('says no times are left when every turn of the day already started', () => {
+      availability.slots = [PAST_SLOT];
+      renderForm();
+      expect(screen.getByText('Ya no quedan horarios en Cancha 1 ese día.')).toBeTruthy();
+    });
   });
 });

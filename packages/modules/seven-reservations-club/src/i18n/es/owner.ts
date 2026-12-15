@@ -321,7 +321,7 @@ export const owner: CatalogShape<typeof en> = {
     loadError: 'No se pudieron cargar los pagos.',
     title: 'Pagos y saldos',
     description:
-      'Saldo pendiente por reserva en el periodo elegido. Cuenta solo reservas por confirmar, confirmadas o completadas.',
+      'Saldo pendiente por reserva en el periodo elegido. Cuenta solo reservas por confirmar, confirmadas o completadas; las cerradas aparecen solo si tuvieron pagos.',
     period: 'Periodo',
     from: 'Desde',
     to: 'Hasta',
@@ -454,6 +454,7 @@ export const owner: CatalogShape<typeof en> = {
     slotsLoadError: 'No se pudieron cargar los horarios.',
     retry: 'Reintentar',
     noSlots: '{{pitch}} no tiene horarios ese día.',
+    noneLeft: 'Ya no quedan horarios en {{pitch}} ese día.',
     customerName: 'Nombre del cliente',
     phone: 'Teléfono (opcional)',
     phoneHint: 'Ej.: 300 123 4567 o +57 300 123 4567.',
