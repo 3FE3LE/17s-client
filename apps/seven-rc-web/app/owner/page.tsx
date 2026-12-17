@@ -467,7 +467,9 @@ function OwnerWorkspace() {
         </p>
       ) : null}
 
-      {setupIncomplete ? <SetupChecklist items={setupItems} onGo={goToSetup} /> : null}
+      {setupIncomplete ? (
+        <SetupChecklist items={setupItems} onGo={goToSetup} showSample={!hasPitch} />
+      ) : null}
 
       {setup.finished && setup.venueId === venueId ? (
         <p
@@ -780,9 +782,12 @@ function OwnerWorkspace() {
 function SetupChecklist({
   items,
   onGo,
+  showSample,
 }: {
   items: SetupItem[];
   onGo: (targetId: string, pitchId?: string) => void;
+  /** No pitch yet: offer the read-only sample panel (server hides it once there is one). */
+  showSample: boolean;
 }) {
   const { t } = useTranslation('owner');
   const doneCount = items.filter((item) => item.done).length;
@@ -844,6 +849,17 @@ function SetupChecklist({
           </li>
         ))}
       </ol>
+      {showSample ? (
+        <p className="m-0 text-sm leading-[18px] text-muted">
+          {t('demo.prompt')}{' '}
+          <Link
+            href="/owner/demo"
+            className="inline-flex min-h-11 items-center font-bold text-text underline underline-offset-4"
+          >
+            {t('demo.link')}
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }
