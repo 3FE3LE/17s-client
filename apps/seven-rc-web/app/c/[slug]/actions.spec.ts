@@ -20,6 +20,8 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
+vi.mock('@17suit/i18n/next', () => ({ getProductLocale: () => Promise.resolve('es') }));
+
 import { revalidatePath } from 'next/cache';
 
 import { cancelReservationAction, reserveAction } from './actions';
@@ -36,7 +38,7 @@ function form(overrides: Record<string, string> = {}): FormData {
     notes: '',
     pitchId: PITCH_ID,
     startAt: '2026-11-23T00:00:00.000Z',
-    fecha: '2026-11-22',
+    date: '2026-11-22',
     ...overrides,
   };
   for (const [key, value] of Object.entries(fields)) data.set(key, value);
@@ -88,7 +90,7 @@ describe('reserveAction', () => {
   it('sends a normalized E.164 phone and omits empty notes', async () => {
     api.createPublicReservation.mockResolvedValue({ ok: true, reservation: { token: TOKEN } });
     const url = await redirectOf(reserveAction('club', EMPTY, form()));
-    expect(url).toBe(`/c/club/reserva/${TOKEN}`);
+    expect(url).toBe(`/c/club/booking/${TOKEN}`);
     expect(api.createPublicReservation).toHaveBeenCalledWith('club', {
       pitchId: PITCH_ID,
       startAt: '2026-11-23T00:00:00.000Z',
@@ -106,11 +108,45 @@ describe('reserveAction', () => {
     );
   });
 
-  it('redirects back with conflicto=1 on 409, keeping the date', async () => {
+  it('redirects back with conflict=1 on 409, keeping the date', async () => {
     api.createPublicReservation.mockResolvedValue({ ok: false, status: 409 });
     expect(await redirectOf(reserveAction('club', EMPTY, form()))).toBe(
-      '/c/club?fecha=2026-11-22&conflicto=1',
+      '/c/club?date=2026-11-22&conflict=1',
     );
+  });
+
+  it.each([
+    'slotNotAligned',
+    'slotAlreadyStarted',
+    'outsideBookingWindow',
+    'slotBlocked',
+    'slotUnavailable',
+  ])('redirects with conflict=%s and refreshes availability', async (errorKey) => {
+    api.createPublicReservation.mockResolvedValue({
+      ok: false,
+      status: errorKey === 'slotUnavailable' ? 409 : 400,
+      message: '',
+      code: 'HTTP_ERROR',
+      errorKey,
+      params: {},
+    });
+    expect(await redirectOf(reserveAction('club', EMPTY, form()))).toBe(
+      `/c/club?date=2026-11-22&conflict=${errorKey}`,
+    );
+    expect(revalidatePath).toHaveBeenCalledWith('/c/club');
+  });
+
+  it('shows the catalog message for tooManySlots on 400', async () => {
+    api.createPublicReservation.mockResolvedValue({
+      ok: false,
+      status: 400,
+      message: '',
+      code: 'HTTP_ERROR',
+      errorKey: 'tooManySlots',
+      params: { max: 8 },
+    });
+    const state = await reserveAction('club', EMPTY, form());
+    expect(state.formError).toBe('Una reserva puede incluir hasta 8 turnos seguidos.');
   });
 
   it('sends the policy version the visitor saw', async () => {
@@ -122,7 +158,7 @@ describe('reserveAction', () => {
     );
   });
 
-  it('redirects with condiciones=1 and drops the cached venue on POLICY_CHANGED', async () => {
+  it('redirects with conditions=1 and drops the cached venue on POLICY_CHANGED', async () => {
     api.createPublicReservation.mockResolvedValue({
       ok: false,
       status: 409,
@@ -130,15 +166,15 @@ describe('reserveAction', () => {
       code: 'POLICY_CHANGED',
     });
     expect(await redirectOf(reserveAction('club', EMPTY, form({ policyVersion: '1' })))).toBe(
-      '/c/club?fecha=2026-11-22&condiciones=1',
+      '/c/club?date=2026-11-22&conditions=1',
     );
     expect(revalidatePath).toHaveBeenCalledWith('/c/club');
   });
 
-  it('adds conflicto=1 with ? when there is no valid date', async () => {
+  it('adds conflict=1 with ? when there is no valid date', async () => {
     api.createPublicReservation.mockResolvedValue({ ok: false, status: 409 });
-    expect(await redirectOf(reserveAction('club', EMPTY, form({ fecha: 'x' })))).toBe(
-      '/c/club?conflicto=1',
+    expect(await redirectOf(reserveAction('club', EMPTY, form({ date: 'x' })))).toBe(
+      '/c/club?conflict=1',
     );
   });
 

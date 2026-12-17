@@ -21,8 +21,7 @@
     "tokens:check": "tsx scripts/generate-design-tokens.ts --check",
     "prepare": "husky",
     "dev:product": "pnpm --filter @17suit/tooling run dev:product",
-    "product": "pnpm --filter @17suit/tooling run dev:product",
-    "preview:branches:create": "node tooling/scripts/create-preview-branches.mjs"
+    "product": "pnpm --filter @17suit/tooling run dev:product"
   },
   "devDependencies": {
     "@17suit/eslint-config": "workspace:*",

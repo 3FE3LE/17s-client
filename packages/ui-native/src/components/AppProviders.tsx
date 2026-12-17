@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { ComponentProps, PropsWithChildren } from 'react';
 import { Amaranth_400Regular, Amaranth_700Bold } from '@expo-google-fonts/amaranth';
 import { Arvo_400Regular, Arvo_700Bold } from '@expo-google-fonts/arvo';
 import {
@@ -17,9 +17,16 @@ import type { ThemeModePreference } from '../theme/theme-context';
 export interface AppProvidersProps extends PropsWithChildren {
   themeMode?: ThemeModePreference;
   onThemeModeChange?: (mode: ThemeModePreference) => void;
+  /** Product catalogs merged over the shared ones, e.g. `sevenRcResources`. */
+  resources?: ComponentProps<typeof I18nProvider>['resources'];
 }
 
-export function AppProviders({ children, themeMode, onThemeModeChange }: AppProvidersProps) {
+export function AppProviders({
+  children,
+  themeMode,
+  onThemeModeChange,
+  resources,
+}: AppProvidersProps) {
   const [locale] = useLocale();
   const [fontsLoaded] = useFonts({
     Amaranth_400Regular,
@@ -50,7 +57,7 @@ export function AppProviders({ children, themeMode, onThemeModeChange }: AppProv
   }
 
   return (
-    <I18nProvider locale={locale}>
+    <I18nProvider locale={locale} {...(resources ? { resources } : {})}>
       <ThemeProvider {...themeProviderProps}>
         <SafeAreaProvider>
           <ThemeSafeArea>{children}</ThemeSafeArea>

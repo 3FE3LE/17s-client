@@ -41,7 +41,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/platform/onboarding/role': {
+  '/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List my notifications (newest first, 20 per page) */
+    get: operations['NotificationsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/unread-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count my unread notifications */
+    get: operations['NotificationsController_unreadCount'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/read-all': {
     parameters: {
       query?: never;
       header?: never;
@@ -50,11 +84,156 @@ export interface paths {
     };
     get?: never;
     put?: never;
+    /** Mark all my notifications as read */
+    post: operations['NotificationsController_readAll'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/push-tokens': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     /**
-     * Select onboarding role
-     * @description Sets the authenticated user role to OWNER or PLAYER. Operation is idempotent and role can be changed in Phase 1.
+     * Register or refresh this device's Expo push token
+     * @description Call on sign-in and whenever the token changes. A token registered by another account moves to the caller. At most 10 devices per user; the least recently seen drops out.
      */
-    post: operations['OnboardingController_setRole'];
+    put: operations['NotificationsController_registerPushToken'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/push-tokens/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove this device's push token (sign-out)
+     * @description Idempotent. URL-encode the token.
+     */
+    delete: operations['NotificationsController_unregisterPushToken'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/preferences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My channel preferences per notification type */
+    get: operations['NotificationsController_getPreferences'];
+    /**
+     * Change some of my channel preferences
+     * @description Only the listed type and channel pairs change. Returns every preference.
+     */
+    put: operations['NotificationsController_updatePreferences'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/notifications/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark one of my notifications as read */
+    post: operations['NotificationsController_read'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/identity/verification': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My identity status and latest review request */
+    get: operations['IdentityController_getMine'];
+    put?: never;
+    /** Ask for a manual identity review: an operator calls the WhatsApp within 24 h */
+    post: operations['IdentityController_request'];
+    /** Cancel my pending review request */
+    delete: operations['IdentityController_cancel'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/identity-verifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Review queue, oldest pending first */
+    get: operations['AdminIdentityController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/identity-verifications/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve after the call; may correct the name */
+    post: operations['AdminIdentityController_approve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/identity-verifications/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject with a reason code the owner sees */
+    post: operations['AdminIdentityController_reject'];
     delete?: never;
     options?: never;
     head?: never;
@@ -85,10 +264,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Search venues (PLAYER) */
+    /** Search venues */
     get: operations['SevenReservationsClubController_listVenues'];
     put?: never;
-    /** Create venue (OWNER) */
+    /** Create venue */
     post: operations['SevenReservationsClubController_createVenue'];
     delete?: never;
     options?: never;
@@ -103,11 +282,46 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List owner venues (OWNER) */
+    /** List owner venues */
     get: operations['SevenReservationsClubController_getMyVenues'];
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/payee': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Payment details players see, and a pending change if any */
+    get: operations['SevenReservationsClubController_getVenuePayee'];
+    /** Save new payment details. They apply after 48 h; the owner is told by push and email */
+    put: operations['SevenReservationsClubController_scheduleVenuePayee'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/payee/pending': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Cancel the pending payment details change */
+    delete: operations['SevenReservationsClubController_cancelVenuePayeeChange'];
     options?: never;
     head?: never;
     patch?: never;
@@ -126,7 +340,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Update venue profile, public page and booking rules (OWNER) */
+    /** Update venue profile, public page and booking rules */
     patch: operations['SevenReservationsClubController_updateVenueSettings'];
     trace?: never;
   };
@@ -137,10 +351,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List pitches for venue (PLAYER) */
+    /** List pitches for venue */
     get: operations['SevenReservationsClubController_listPublicPitchesForVenue'];
     put?: never;
-    /** Create pitch for a specific venue (OWNER) */
+    /** Create pitch for a specific venue */
     post: operations['SevenReservationsClubController_createPitchForVenue'];
     delete?: never;
     options?: never;
@@ -157,7 +371,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Create pitch under venue (OWNER) */
+    /** Create pitch under venue */
     post: operations['SevenReservationsClubController_createPitch'];
     delete?: never;
     options?: never;
@@ -172,7 +386,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List pitches for owner venue (OWNER) */
+    /** List pitches for owner venue */
     get: operations['SevenReservationsClubController_listPitchesForVenue'];
     put?: never;
     post?: never;
@@ -190,7 +404,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Configure opening hours + slot duration (OWNER) */
+    /** Configure opening hours + slot duration */
     put: operations['SevenReservationsClubController_configurePitchSlots'];
     post?: never;
     delete?: never;
@@ -207,7 +421,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Set base price + peak/off-peak rules (OWNER) */
+    /** Set base price + peak/off-peak rules */
     put: operations['SevenReservationsClubController_configurePitchPricing'];
     post?: never;
     delete?: never;
@@ -223,11 +437,63 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** No-shows, late cancels and completed bookings of a customer by phone (OWNER) */
+    /** No-shows, late cancels and completed bookings of a customer by phone */
     get: operations['SevenReservationsClubController_getCustomerHistory'];
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/phone-flags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Phones with no-shows or late cancels at the venue, worst first (venue owner). Informational, no automatic sanction */
+    get: operations['SevenReservationsClubController_listPhoneFlags'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/blocked-phones': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Phones barred from booking online */
+    get: operations['SevenReservationsClubController_listBlockedPhones'];
+    put?: never;
+    /** Bar a phone from booking online at the venue (venue owner, idempotent) */
+    post: operations['SevenReservationsClubController_blockPhone'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/blocked-phones/{blockedId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unblock a phone */
+    delete: operations['SevenReservationsClubController_unblockPhone'];
     options?: never;
     head?: never;
     patch?: never;
@@ -241,8 +507,25 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Set per-pitch booking conditions; null fields inherit the venue (OWNER) */
+    /** Set per-pitch booking conditions; null fields inherit the venue */
     put: operations['SevenReservationsClubController_configurePitchPolicy'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/pitches/{pitchId}/active': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Retire or reactivate a pitch: inactive pitches take no new bookings and leave public pages */
+    put: operations['SevenReservationsClubController_setPitchActive'];
     post?: never;
     delete?: never;
     options?: never;
@@ -274,11 +557,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List my reservations (PLAYER) */
+    /** List my reservations */
     get: operations['SevenReservationsClubController_getMyReservations'];
     put?: never;
     /**
-     * Create reservation (PLAYER)
+     * Create reservation
      * @description Confirmed immediately when the venue requires no deposit; otherwise pending with a hold.
      */
     post: operations['SevenReservationsClubController_createReservation'];
@@ -314,7 +597,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel reservation (PLAYER owner) */
+    /** Cancel reservation (own reservation) */
     post: operations['SevenReservationsClubController_cancelReservation'];
     delete?: never;
     options?: never;
@@ -331,7 +614,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Complete confirmed reservation (OWNER) */
+    /** Complete confirmed reservation */
     post: operations['SevenReservationsClubController_completeReservation'];
     delete?: never;
     options?: never;
@@ -352,7 +635,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Confirm reservation (OWNER) */
+    /** Confirm reservation */
     patch: operations['SevenReservationsClubController_confirmReservation'];
     trace?: never;
   };
@@ -369,7 +652,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Reject reservation (OWNER) */
+    /** Reject reservation */
     patch: operations['SevenReservationsClubController_rejectReservation'];
     trace?: never;
   };
@@ -380,10 +663,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List reservations for venue by date range (OWNER) */
+    /** List reservations for venue by date range */
     get: operations['SevenReservationsClubController_listVenueReservations'];
     put?: never;
-    /** Register a walk-in / phone booking from the agenda (OWNER) */
+    /** Register a walk-in / phone booking from the agenda */
     post: operations['SevenReservationsClubController_createOwnerReservation'];
     delete?: never;
     options?: never;
@@ -398,7 +681,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Revenue, occupancy and peak-hours report per pitch for a date range (OWNER) */
+    /** Revenue, occupancy and peak-hours report per pitch for a date range */
     get: operations['SevenReservationsClubController_getVenueReport'];
     put?: never;
     post?: never;
@@ -417,7 +700,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Create a weekly fixed booking; occurrences that hit a block or another booking are skipped and reported (OWNER) */
+    /** Create a weekly fixed booking; occurrences that hit a block or another booking are skipped and reported */
     post: operations['SevenReservationsClubController_createRecurringReservation'];
     delete?: never;
     options?: never;
@@ -435,7 +718,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** Cancel the future occurrences of a weekly series; past ones are kept (OWNER) */
+    /** Cancel the future occurrences of a weekly series; past ones are kept */
     delete: operations['SevenReservationsClubController_cancelReservationSeries'];
     options?: never;
     head?: never;
@@ -451,8 +734,25 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Record a deposit, balance or refund received by the venue (OWNER) */
+    /** Record a deposit, balance or refund received by the venue */
     post: operations['SevenReservationsClubController_recordReservationPayment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/reservations/{id}/check-in': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check in a confirmed reservation: the customer arrived, no automatic no-show */
+    post: operations['SevenReservationsClubController_checkInReservation'];
     delete?: never;
     options?: never;
     head?: never;
@@ -468,7 +768,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Mark a confirmed reservation as no-show (OWNER) */
+    /** Mark a confirmed reservation as no-show */
     post: operations['SevenReservationsClubController_markNoShow'];
     delete?: never;
     options?: never;
@@ -485,7 +785,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel a reservation on behalf of the venue (OWNER, no window) */
+    /** Cancel a reservation on behalf of the venue (venue owner, no window) */
     post: operations['SevenReservationsClubController_cancelReservationByOwner'];
     delete?: never;
     options?: never;
@@ -500,11 +800,28 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List active blocks of a pitch (OWNER) */
+    /** List active blocks of a pitch */
     get: operations['SevenReservationsClubController_listPitchBlocks'];
     put?: never;
-    /** Block a time window on a pitch (OWNER) */
+    /** Block a time window on a pitch */
     post: operations['SevenReservationsClubController_createPitchBlock'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/venues/{venueId}/blocks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List active pitch blocks of a venue by date range */
+    get: operations['SevenReservationsClubController_listVenueBlocks'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -521,8 +838,28 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /** Remove a pitch block (OWNER) */
+    /** Remove a pitch block */
     delete: operations['SevenReservationsClubController_deletePitchBlock'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/7rc/public/venues': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search published venues
+     * @description Public directory for players without an account. Published venues only, newest first, at most 30.
+     */
+    get: operations['SevenReservationsClubPublicController_searchVenues'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -610,6 +947,23 @@ export interface paths {
     put?: never;
     /** Cancel a guest reservation within the venue cancellation window */
     post: operations['SevenReservationsClubPublicController_cancelReservation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/7rc/venues/{venueId}/payee/approve-holder': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept an active payee whose holder differs from the owner's verified name */
+    post: operations['AdminVenueTrustController_approveHolder'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1603,14 +1957,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    /** @enum {string} */
-    UserRole: 'OWNER' | 'PLAYER';
     UserProfileResponseDto: {
       /** Format: uuid */
       id: string;
       /** @example user_2abcXYZ */
       clerkUserId: string;
-      role?: components['schemas']['UserRole'] | null;
       /** @example owner@17suit.com */
       email?: string | null;
       /** @example Owner User */
@@ -1634,12 +1985,169 @@ export interface components {
       /** @example Forbidden */
       error: string;
     };
-    SetRoleDto: {
+    /** @enum {string} */
+    NotificationType:
+      | 'booking.new'
+      | 'booking.cancelled_by_player'
+      | 'booking.confirmed'
+      | 'booking.rejected'
+      | 'booking.cancelled_by_venue'
+      | 'payee.change_scheduled'
+      | 'payee.change_applied'
+      | 'identity.review_requested'
+      | 'identity.approved'
+      | 'identity.rejected';
+    NotificationResponseDto: {
+      /** Format: uuid */
+      id: string;
+      type: components['schemas']['NotificationType'];
       /**
-       * @description Role selected by the authenticated user during onboarding
-       * @example OWNER
+       * @description Values for the client's translation of `type` (for bookings: venueId, venueName, pitchName, startAt, timezone).
+       * @example {
+       *       "venueId": "7f0c2b8e-2a51-4a4e-9a0e-1f7d3b0d9c11",
+       *       "venueName": "Cancha La 70",
+       *       "pitchName": "Cancha 1",
+       *       "startAt": "2026-12-10T23:00:00.000Z",
+       *       "timezone": "America/Bogota"
+       *     }
        */
-      role: components['schemas']['UserRole'];
+      params: {
+        [key: string]: string;
+      };
+      /** @example reservation */
+      entityType?: string | null;
+      entityId?: string | null;
+      /** Format: date-time */
+      readAt?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    NotificationPageResponseDto: {
+      items: components['schemas']['NotificationResponseDto'][];
+      /** @description Pass as `cursor` for the next page; null on the last page. */
+      nextCursor?: string | null;
+    };
+    UnreadCountResponseDto: {
+      /** @example 3 */
+      count: number;
+    };
+    /** @enum {string} */
+    PushPlatform: 'ios' | 'android';
+    /**
+     * @description Language of the push text shown on this device.
+     * @enum {string}
+     */
+    PushLocale: 'en' | 'es';
+    RegisterPushTokenDto: {
+      /** @example ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx] */
+      token: string;
+      platform: components['schemas']['PushPlatform'];
+      /** @description Language of the push text shown on this device. */
+      locale: components['schemas']['PushLocale'];
+    };
+    /** @enum {string} */
+    NotificationChannel: 'push' | 'email';
+    NotificationPreferenceStateDto: {
+      type: components['schemas']['NotificationType'];
+      channel: components['schemas']['NotificationChannel'];
+      enabled: boolean;
+      /** @description Security notice: always on for this channel; show it but do not let the user change it. */
+      locked: boolean;
+    };
+    NotificationPreferencesResponseDto: {
+      /** @description Every channel each type is sent on, with defaults filled in. Pairs a type is never sent on are absent. */
+      preferences: components['schemas']['NotificationPreferenceStateDto'][];
+    };
+    NotificationPreferenceDto: {
+      type: components['schemas']['NotificationType'];
+      channel: components['schemas']['NotificationChannel'];
+      enabled: boolean;
+    };
+    UpdateNotificationPreferencesDto: {
+      preferences: components['schemas']['NotificationPreferenceDto'][];
+    };
+    /** @enum {string} */
+    IdentityVerificationStatus: 'pending' | 'verified' | 'rejected' | 'cancelled';
+    /** @enum {string} */
+    IdentityRejectionReason: 'could_not_reach' | 'name_mismatch' | 'document_not_shown' | 'other';
+    IdentityVerificationResponseDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['IdentityVerificationStatus'];
+      legalName: string;
+      /** Format: date-time */
+      requestedAt: string;
+      /** Format: date-time */
+      decidedAt?: string | null;
+      rejectionReason?: components['schemas']['IdentityRejectionReason'] | null;
+    };
+    MyIdentityResponseDto: {
+      /** @description True once an operator verified this account */
+      verified: boolean;
+      /** @description Latest request, whatever its status */
+      latest?: components['schemas']['IdentityVerificationResponseDto'] | null;
+      /** @description Promised answer time, in hours */
+      reviewHours: number;
+    };
+    RequestIdentityVerificationDto: {
+      /**
+       * @description Full name as on the ID and the bank account
+       * @example Ana María Gómez
+       */
+      legalName: string;
+      /**
+       * @description WhatsApp for the review call, E.164
+       * @example +573001234567
+       */
+      contactPhone: string;
+    };
+    ValidationErrorResponseDto: {
+      /** @example 400 */
+      statusCode: number;
+      /**
+       * @example [
+       *       "date must match /^\\d{4}-\\d{2}-\\d{2}$/ regular expression"
+       *     ]
+       */
+      message: string[];
+      /** @example Bad Request */
+      error: string;
+      /** @example /api/7rc/pitches/{pitchId}/availability */
+      path?: string;
+    };
+    AdminIdentityVenueDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      slug?: string | null;
+      /** @description Holder of the active payee, to compare on the call */
+      payeeHolderName?: string | null;
+    };
+    AdminIdentityVerificationResponseDto: {
+      /** Format: uuid */
+      id: string;
+      status: components['schemas']['IdentityVerificationStatus'];
+      legalName: string;
+      /** Format: date-time */
+      requestedAt: string;
+      /** Format: date-time */
+      decidedAt?: string | null;
+      rejectionReason?: components['schemas']['IdentityRejectionReason'] | null;
+      /** Format: uuid */
+      userId: string;
+      email?: string | null;
+      /** @description WhatsApp for the call; cleared once decided */
+      contactPhone?: string | null;
+      decidedBy?: string | null;
+      venues: components['schemas']['AdminIdentityVenueDto'][];
+    };
+    ApproveIdentityVerificationDto: {
+      /** @description Name as seen on the ID during the call, if it differs */
+      legalName?: string;
+    };
+    RejectIdentityVerificationDto: {
+      /** @enum {string} */
+      reason: 'could_not_reach' | 'name_mismatch' | 'document_not_shown' | 'other';
     };
     IntegrationStatusResponseDto: {
       /** @example payments */
@@ -1649,6 +2157,45 @@ export interface components {
       /** @enum {string} */
       mode: 'dummy' | 'manual' | 'live';
       note: string;
+    };
+    CoAddressDto: {
+      /**
+       * @example calle
+       * @enum {string}
+       */
+      viaTipo:
+        | 'calle'
+        | 'carrera'
+        | 'avenida'
+        | 'avenida_calle'
+        | 'avenida_carrera'
+        | 'diagonal'
+        | 'transversal'
+        | 'circular'
+        | 'autopista';
+      /**
+       * @description Street number, e.g. 72, 72A, 72 Bis Sur
+       * @example 72 Bis Sur
+       */
+      viaNumero: string;
+      /**
+       * @description Number after the #
+       * @example 10
+       */
+      cruceNumero: string;
+      /**
+       * @description Number after the dash
+       * @example 25
+       */
+      placaNumero: string;
+      /** @example Local 2 */
+      complemento?: string;
+      /** @example Chapinero */
+      barrio?: string;
+      /** @example Bogotá */
+      municipio: string;
+      /** @example Cundinamarca */
+      departamento: string;
     };
     CreateVenueDto: {
       /**
@@ -1661,6 +2208,8 @@ export interface components {
        * @example 45 Park Ave, New York
        */
       location?: string;
+      /** @description Colombian address in components. When sent it replaces `location`, and the venue `address` is derived from it. */
+      addressParts?: components['schemas']['CoAddressDto'];
       /**
        * @description IANA timezone for venue operations (default America/Bogota)
        * @example America/Bogota
@@ -1679,6 +2228,23 @@ export interface components {
     };
     /** @enum {string} */
     DepositPolicy: 'refund' | 'retain' | 'owner_decides';
+    /**
+     * @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings.
+     * @enum {string}
+     */
+    VenueTrustLevel: 'new' | 'identity_verified' | 'verified' | 'suspended';
+    PitchReadinessResponseDto: {
+      /** Format: uuid */
+      pitchId: string;
+      ready: boolean;
+      missing: ('noOpeningHours' | 'noSlots' | 'durationOutOfRange' | 'priceMissing')[];
+    };
+    VenueReadinessResponseDto: {
+      /** @description True when the venue can be published */
+      ready: boolean;
+      missing: ('slugMissing' | 'noReadyPitch' | 'timezoneInvalid' | 'payeeMissing')[];
+      pitches: components['schemas']['PitchReadinessResponseDto'][];
+    };
     VenueResponseDto: {
       /** Format: uuid */
       id: string;
@@ -1686,6 +2252,7 @@ export interface components {
       ownerUserId?: string | null;
       name: string;
       address?: string | null;
+      addressParts?: components['schemas']['CoAddressDto'] | null;
       timezone: string;
       /** @example cancha-la-70 */
       slug?: string | null;
@@ -1697,16 +2264,25 @@ export interface components {
       contactPhone?: string | null;
       paymentInstructions?: string | null;
       depositPercent: number;
+      depositFromMinutes: number;
+      /** @example 10 */
+      checkInGraceMinutes: number;
+      /** @description Max active future online reservations per phone. 0 = no cap */
+      maxActiveReservationsPerPhone: number;
       holdMinutes: number;
       cancellationWindowHours: number;
       lateCancelDeposit: components['schemas']['DepositPolicy'];
       noShowDeposit: components['schemas']['DepositPolicy'];
       conditionsText?: string | null;
       bookingHorizonDays: number;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
       /** @description Moves up when deposit, hold, cancellation window or payment instructions change */
       policyVersion: number;
       /** @description Only on settings update: active upcoming reservations that keep the previous conditions (0 when no condition changed) */
       reservationsKeepingPolicy?: number;
+      /** @description Computed on the owner list and on settings update: what is still missing to publish */
+      readiness?: components['schemas']['VenueReadinessResponseDto'];
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
@@ -1723,6 +2299,7 @@ export interface components {
       ownerUserId?: string | null;
       name: string;
       address?: string | null;
+      addressParts?: components['schemas']['CoAddressDto'] | null;
       timezone: string;
       /** @example cancha-la-70 */
       slug?: string | null;
@@ -1734,27 +2311,79 @@ export interface components {
       contactPhone?: string | null;
       paymentInstructions?: string | null;
       depositPercent: number;
+      depositFromMinutes: number;
+      /** @example 10 */
+      checkInGraceMinutes: number;
+      /** @description Max active future online reservations per phone. 0 = no cap */
+      maxActiveReservationsPerPhone: number;
       holdMinutes: number;
       cancellationWindowHours: number;
       lateCancelDeposit: components['schemas']['DepositPolicy'];
       noShowDeposit: components['schemas']['DepositPolicy'];
       conditionsText?: string | null;
       bookingHorizonDays: number;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
       /** @description Moves up when deposit, hold, cancellation window or payment instructions change */
       policyVersion: number;
       /** @description Only on settings update: active upcoming reservations that keep the previous conditions (0 when no condition changed) */
       reservationsKeepingPolicy?: number;
+      /** @description Computed on the owner list and on settings update: what is still missing to publish */
+      readiness?: components['schemas']['VenueReadinessResponseDto'];
       /** Format: date-time */
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
       _count: components['schemas']['VenueCountsResponseDto'];
     };
+    /** @enum {string} */
+    VenuePayeeMethod: 'bre_b' | 'nequi' | 'daviplata' | 'bank_transfer';
+    VenuePayeeResponseDto: {
+      method: components['schemas']['VenuePayeeMethod'];
+      /** @example @canchala70 */
+      key: string;
+      /** @description Players check this name in Bre-B or their bank before paying */
+      holderName: string;
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: 'pending' | 'active' | 'replaced' | 'cancelled';
+      /**
+       * Format: date-time
+       * @description When a pending payee becomes active
+       */
+      effectiveAt: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      activatedAt?: string | null;
+    };
+    VenuePayeesResponseDto: {
+      /** @description What players see now */
+      active?: components['schemas']['VenuePayeeResponseDto'] | null;
+      /** @description Saved change waiting for the 48 h wait to pass */
+      pending?: components['schemas']['VenuePayeeResponseDto'] | null;
+    };
+    SchedulePayeeDto: {
+      method: components['schemas']['VenuePayeeMethod'];
+      /**
+       * @description Bre-B key, phone or account number (with bank and type for bank_transfer)
+       * @example @canchala70
+       */
+      key: string;
+      /**
+       * @description Account holder, as the bank shows it to the payer
+       * @example Cancha La 70 SAS
+       */
+      holderName: string;
+    };
     UpdateVenueSettingsDto: {
       /** @example Cancha La 70 */
       name?: string;
       /** @example Cra 70 #45-10, Medellín */
       location?: string;
+      /** @description Colombian address in components. When sent it replaces `location`, and the venue `address` is derived from it. */
+      addressParts?: components['schemas']['CoAddressDto'];
       /**
        * @description IANA timezone
        * @example America/Bogota
@@ -1783,12 +2412,18 @@ export interface components {
        */
       contactPhone?: string;
       /**
-       * @description Shown to players after booking (e.g. Bre-B / Nequi key)
-       * @example Llave Bre-B: @canchala70
+       * @description Shown to players after booking, e.g. how to send the receipt. No account, phone, key or email: those go in the payee.
+       * @example Envía el comprobante por WhatsApp después de pagar.
        */
       paymentInstructions?: string;
       /** @description Deposit % of slot price to hold a booking */
       depositPercent?: number;
+      /** @description Deposit only when the booked duration is at least N minutes. 0 = always */
+      depositFromMinutes?: number;
+      /** @description Minutes after start an online or recurring booking waits for check-in before it becomes no_show */
+      checkInGraceMinutes?: number;
+      /** @description Max active future online reservations per customer phone. 0 = no cap */
+      maxActiveReservationsPerPhone?: number;
       /** @description Minutes an unpaid booking holds the slot */
       holdMinutes?: number;
       /** @description Players can cancel up to N hours before start */
@@ -1808,23 +2443,11 @@ export interface components {
       /** @description Free-text conditions shown before booking */
       conditionsText?: string;
     };
-    ValidationErrorResponseDto: {
-      /** @example 400 */
-      statusCode: number;
-      /**
-       * @example [
-       *       "date must match /^\\d{4}-\\d{2}-\\d{2}$/ regular expression"
-       *     ]
-       */
-      message: string[];
-      /** @example Bad Request */
-      error: string;
-      /** @example /api/7rc/pitches/{pitchId}/availability */
-      path?: string;
-    };
     PitchResponseDto: {
       /** Format: uuid */
       id: string;
+      /** @description false = retired: not bookable and hidden from public pages */
+      isActive: boolean;
       /** Format: uuid */
       venueId: string;
       name: string;
@@ -1832,6 +2455,8 @@ export interface components {
       capacity: number;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       /**
        * @example {
        *       "1": {
@@ -1856,6 +2481,8 @@ export interface components {
       basePriceMinor: number;
       /** @description Null inherits the venue */
       depositPercent: number | null;
+      /** @description Null inherits the venue */
+      depositFromMinutes: number | null;
       /** @description Null inherits the venue */
       holdMinutes: number | null;
       /** @description Null inherits the venue */
@@ -1937,6 +2564,8 @@ export interface components {
     PitchWithPricingResponseDto: {
       /** Format: uuid */
       id: string;
+      /** @description false = retired: not bookable and hidden from public pages */
+      isActive: boolean;
       /** Format: uuid */
       venueId: string;
       name: string;
@@ -1944,6 +2573,8 @@ export interface components {
       capacity: number;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       /**
        * @example {
        *       "1": {
@@ -1968,6 +2599,8 @@ export interface components {
       basePriceMinor: number;
       /** @description Null inherits the venue */
       depositPercent: number | null;
+      /** @description Null inherits the venue */
+      depositFromMinutes: number | null;
       /** @description Null inherits the venue */
       holdMinutes: number | null;
       /** @description Null inherits the venue */
@@ -2009,6 +2642,11 @@ export interface components {
        * @example 60
        */
       slotDurationMinutes?: number;
+      /**
+       * @description Granularity of booking start and end times in minutes; must divide the slot duration. Slots are priced pro-rata per minute.
+       * @example 30
+       */
+      startStepMinutes?: number;
       /** @description Weekly opening hours configuration used to derive slots dynamically */
       openingHours: components['schemas']['OpeningHourItemDto'][];
     };
@@ -2016,6 +2654,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       openingHours: {
         [key: string]: {
           /** @example 10:00 */
@@ -2071,9 +2711,41 @@ export interface components {
       /** Format: date-time */
       lastNoShowAt?: string | null;
     };
+    PhoneFlagResponseDto: {
+      /** @example +573001234567 */
+      phone: string;
+      noShows: number;
+      /** @description Cancelled after the window of the policy they booked under */
+      lateCancels: number;
+      /** Format: date-time */
+      lastNoShowAt?: string | null;
+      /** @description Phone is on the venue's blocked list */
+      blocked: boolean;
+    };
+    BlockedPhoneResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      venueId: string;
+      /** @example +573001234567 */
+      phone: string;
+      reason?: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    BlockPhoneDto: {
+      /**
+       * @description Customer phone in E.164
+       * @example +573001234567
+       */
+      phone: string;
+      reason?: string;
+    };
     ConfigurePitchPolicyDto: {
       /** @description Deposit % for this pitch. Null inherits the venue */
       depositPercent?: number | null;
+      /** @description Deposit only when the booked duration is at least N minutes. Null inherits */
+      depositFromMinutes?: number | null;
       /** @description Minutes an unpaid booking holds this pitch. Null inherits */
       holdMinutes?: number | null;
       /** @description Cancel up to N hours before start. Null inherits */
@@ -2092,6 +2764,10 @@ export interface components {
       noShowDeposit?: 'refund' | 'retain' | 'owner_decides' | null;
       /** @description Free-text conditions for this pitch. Null inherits */
       conditionsText?: string | null;
+    };
+    SetPitchActiveDto: {
+      /** @description false retires the pitch from public pages and new bookings; existing reservations are kept */
+      isActive: boolean;
     };
     /** @enum {string} */
     AvailabilitySlotStatus: 'AVAILABLE' | 'RESERVED' | 'BLOCKED' | 'PAST';
@@ -2120,6 +2796,8 @@ export interface components {
       currency: string;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       slots: components['schemas']['AvailabilitySlotResponseDto'][];
     };
     CreateReservationDto: {
@@ -2168,6 +2846,7 @@ export interface components {
       /** @description Venue policyVersion when the reservation was created */
       version: number;
       depositPercent: number;
+      depositFromMinutes: number;
       holdMinutes: number;
       /** @description Cancellation window that applies to this reservation */
       cancellationWindowHours: number;
@@ -2184,6 +2863,11 @@ export interface components {
     ReservationResponseDto: {
       /** Format: uuid */
       id: string;
+      /**
+       * Format: date-time
+       * @description Owner check-in instant; null until the customer is checked in
+       */
+      checkedInAt: string | null;
       /** Format: uuid */
       venueId: string;
       /** Format: uuid */
@@ -2236,9 +2920,21 @@ export interface components {
       /** Format: date-time */
       cancelledAt?: string | null;
     };
+    PublicPayeeResponseDto: {
+      method: components['schemas']['VenuePayeeMethod'];
+      /** @example @canchala70 */
+      key: string;
+      /** @description Players check this name in Bre-B or their bank before paying */
+      holderName: string;
+    };
     ReservationWithVenuePitchResponseDto: {
       /** Format: uuid */
       id: string;
+      /**
+       * Format: date-time
+       * @description Owner check-in instant; null until the customer is checked in
+       */
+      checkedInAt: string | null;
       /** Format: uuid */
       venueId: string;
       /** Format: uuid */
@@ -2291,7 +2987,10 @@ export interface components {
       /** Format: date-time */
       cancelledAt?: string | null;
       pitch: components['schemas']['PitchResponseDto'];
+      /** @description Venue as the owner configured it for the owner; for players, deposit and payment details follow the trust and payee rules */
       venue: components['schemas']['VenueResponseDto'];
+      /** @description Where to send the deposit; null when the venue takes no deposits */
+      payee?: components['schemas']['PublicPayeeResponseDto'] | null;
     };
     ReservationOwnerUserResponseDto: {
       /** Format: uuid */
@@ -2299,7 +2998,6 @@ export interface components {
       name?: string | null;
       email?: string | null;
       clerkUserId: string;
-      role?: components['schemas']['UserRole'] | null;
     };
     /** @enum {string} */
     ReservationPaymentKind: 'deposit' | 'balance' | 'refund';
@@ -2321,6 +3019,11 @@ export interface components {
     VenueReservationResponseDto: {
       /** Format: uuid */
       id: string;
+      /**
+       * Format: date-time
+       * @description Owner check-in instant; null until the customer is checked in
+       */
+      checkedInAt: string | null;
       /** Format: uuid */
       venueId: string;
       /** Format: uuid */
@@ -2544,9 +3247,16 @@ export interface components {
       depositOutcome?: 'refunded' | 'retained';
       note?: string;
     };
+    /**
+     * @description Whose cancel it is. `player`: the player asked (a late one counts in their history, and the late-cancel deposit policy applies). `venue`: the venue's own reason (never counts against the player, and no deposit is kept automatically). Omitted by older clients: unknown, counted as before.
+     * @enum {string}
+     */
+    CancelRequester: 'player' | 'venue';
     CancelReservationByOwnerDto: {
+      /** @description Whose cancel it is. `player`: the player asked (a late one counts in their history, and the late-cancel deposit policy applies). `venue`: the venue's own reason (never counts against the player, and no deposit is kept automatically). Omitted by older clients: unknown, counted as before. */
+      requestedBy?: components['schemas']['CancelRequester'];
       /**
-       * @description Required when the reservation has paid money. `refund` records a refund payment; `none_due` confirms nothing is owed.
+       * @description Required when the reservation has paid money, except after the booked cancellation window when its late-cancel policy is `retain` (nothing is owed) or `refund` (then only `method` is needed). `refund` records a refund payment; `none_due` confirms nothing is owed.
        * @enum {string}
        */
       refundDecision?: 'refund' | 'none_due';
@@ -2600,6 +3310,18 @@ export interface components {
       /** @description Active reservations that overlap the requested block */
       conflicts: components['schemas']['ReservationResponseDto'][];
     };
+    PublicVenueSummaryDto: {
+      slug: string;
+      name: string;
+      address?: string | null;
+      currency: string;
+      /** @description Distinct sport types of active pitches */
+      sportTypes: string[];
+      /** @description Active pitches */
+      pitchCount: number;
+      /** @description Lowest base price per slot (minor units) among priced pitches */
+      fromPriceMinor?: number | null;
+    };
     PublicPitchResponseDto: {
       /** Format: uuid */
       id: string;
@@ -2607,9 +3329,13 @@ export interface components {
       sportType: string;
       capacity: number;
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       basePriceMinor: number;
       /** @description Resolved: pitch override, else venue value */
       depositPercent: number;
+      /** @description Resolved: pitch override, else venue value */
+      depositFromMinutes: number;
       /** @description Resolved: pitch override, else venue value */
       holdMinutes: number;
       /** @description Resolved: pitch override, else venue value */
@@ -2629,11 +3355,13 @@ export interface components {
       slug: string;
       name: string;
       address?: string | null;
+      addressParts?: components['schemas']['CoAddressDto'] | null;
       timezone: string;
       countryCode: string;
       currency: string;
       contactPhone?: string | null;
       depositPercent: number;
+      depositFromMinutes: number;
       holdMinutes: number;
       cancellationWindowHours: number;
       paymentInstructions?: string | null;
@@ -2643,6 +3371,10 @@ export interface components {
       /** @description Send back on booking to detect changed conditions */
       policyVersion: number;
       bookingHorizonDays: number;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
+      /** @description Null when the venue cannot take deposits (trust level or no active payee) */
+      payee?: components['schemas']['PublicPayeeResponseDto'] | null;
       /**
        * @description Venue-local today
        * @example 2026-10-05
@@ -2661,6 +3393,8 @@ export interface components {
       currency: string;
       /** @example 60 */
       slotDurationMinutes: number;
+      /** @example 30 */
+      startStepMinutes: number;
       slots: components['schemas']['AvailabilitySlotResponseDto'][];
       pitchName: string;
       sportType: string;
@@ -2701,6 +3435,10 @@ export interface components {
       timezone: string;
       contactPhone?: string | null;
       paymentInstructions?: string | null;
+      /** @description `new`: no deposit or payment details, not in the directory, at most 20 upcoming online bookings. */
+      trustLevel: components['schemas']['VenueTrustLevel'];
+      /** @description Null when the venue cannot take deposits (trust level or no active payee) */
+      payee?: components['schemas']['PublicPayeeResponseDto'] | null;
     };
     PublicReservationPitchResponseDto: {
       name: string;
@@ -2729,6 +3467,9 @@ export interface components {
       depositOutcome: components['schemas']['DepositOutcome'];
       venue: components['schemas']['PublicReservationVenueResponseDto'];
       pitch: components['schemas']['PublicReservationPitchResponseDto'];
+    };
+    VenueTrustResponseDto: {
+      trustLevel: components['schemas']['VenueTrustLevel'] | null;
     };
     CreateFifteenAcTransactionDto: Record<string, never>;
     UpdateFifteenAcTransactionDto: Record<string, never>;
@@ -2937,7 +3678,97 @@ export interface operations {
       };
     };
   };
-  OnboardingController_setRole: {
+  NotificationsController_list: {
+    parameters: {
+      query?: {
+        /** @description `nextCursor` of the previous page. */
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPageResponseDto'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_unreadCount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadCountResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_readAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_registerPushToken: {
     parameters: {
       query?: never;
       header?: never;
@@ -2946,21 +3777,372 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['SetRoleDto'];
+        'application/json': components['schemas']['RegisterPushTokenDto'];
       };
     };
     responses: {
-      /** @description Updated user profile with selected role */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_unregisterPushToken: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_getPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['UserProfileResponseDto'];
+          'application/json': components['schemas']['NotificationPreferencesResponseDto'];
         };
       };
-      /** @description Missing or invalid auth context */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_updatePreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateNotificationPreferencesDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPreferencesResponseDto'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  NotificationsController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  IdentityController_getMine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyIdentityResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  IdentityController_request: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RequestIdentityVerificationDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyIdentityResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Already verified, or a request is already pending */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+    };
+  };
+  IdentityController_cancel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyIdentityResponseDto'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description No pending request */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminIdentityController_list: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'verified' | 'rejected' | 'cancelled';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminIdentityVerificationResponseDto'][];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminIdentityController_approve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApproveIdentityVerificationDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentityVerificationResponseDto'];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Already decided */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminIdentityController_reject: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RejectIdentityVerificationDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdentityVerificationResponseDto'];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Already decided */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -3021,7 +4203,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3063,7 +4245,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role */
+      /** @description Requires authentication; venue ownership is checked per venue */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3101,8 +4283,177 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role */
+      /** @description Requires authentication; venue ownership is checked per venue */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_getVenuePayee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenuePayeesResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_scheduleVenuePayee: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SchedulePayeeDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenuePayeesResponseDto'];
+        };
+      };
+      /** @description Invalid details, or the same as the active ones (payeeUnchanged) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Another change was saved at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_cancelVenuePayeeChange: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenuePayeesResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found, or no pending change */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -3155,7 +4506,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3214,7 +4565,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3268,7 +4619,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3319,7 +4670,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3369,7 +4720,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3432,7 +4783,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3495,7 +4846,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3547,7 +4898,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3557,6 +4908,217 @@ export interface operations {
         };
       };
       /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_listPhoneFlags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PhoneFlagResponseDto'][];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_listBlockedPhones: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedPhoneResponseDto'][];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_blockPhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BlockPhoneDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedPhoneResponseDto'];
+        };
+      };
+      /** @description Invalid phone */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_unblockPhone: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+        /** @description Blocked phone id */
+        blockedId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockedPhoneResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue or blocked phone not found */
       404: {
         headers: {
           [name: string]: unknown;
@@ -3610,7 +5172,61 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Pitch not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_setPitchActive: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Pitch id */
+        pitchId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SetPitchActiveDto'];
+      };
+    };
+    responses: {
+      /** @description Pitch active flag updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PitchResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3663,7 +5279,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3710,7 +5326,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3761,7 +5377,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role */
+      /** @description Requires authentication */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3879,7 +5495,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires PLAYER role and reservation ownership */
+      /** @description Requires reservation ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3938,7 +5554,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -3997,7 +5613,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4056,7 +5672,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4122,7 +5738,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4185,7 +5801,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4258,7 +5874,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4321,7 +5937,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4380,7 +5996,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4443,7 +6059,75 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Reservation not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description The hold expired and the slot was released (HOLD_EXPIRED) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_checkInReservation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Reservation id */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reservation checked in (idempotent) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReservationResponseDto'];
+        };
+      };
+      /** @description Not confirmed, too early or already ended */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4506,7 +6190,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4569,7 +6253,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4624,7 +6308,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4687,7 +6371,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4712,6 +6396,70 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['PitchBlockConflictResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_listVenueBlocks: {
+    parameters: {
+      query: {
+        /** @description Range start, venue-local date (inclusive) */
+        dateFrom: string;
+        /** @description Range end, venue-local date (inclusive) */
+        dateTo: string;
+      };
+      header?: never;
+      path: {
+        /** @description Venue id */
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Active blocks of all venue pitches overlapping the range */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PitchBlockResponseDto'][];
+        };
+      };
+      /** @description Invalid date range */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Requires venue ownership */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description Venue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
     };
@@ -4748,7 +6496,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponseDto'];
         };
       };
-      /** @description Requires OWNER role and venue ownership */
+      /** @description Requires venue ownership */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4759,6 +6507,46 @@ export interface operations {
       };
       /** @description Pitch or block not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubPublicController_searchVenues: {
+    parameters: {
+      query?: {
+        /** @description Case-insensitive match on venue name or address */
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicVenueSummaryDto'][];
+        };
+      };
+      /** @description Search term too long */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ValidationErrorResponseDto'];
+        };
+      };
+      /** @description Rate limited */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -4965,6 +6753,45 @@ export interface operations {
         };
       };
       /** @description Reservation not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  AdminVenueTrustController_approveHolder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        venueId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VenueTrustResponseDto'];
+        };
+      };
+      /** @description Not an operator */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description No active payee */
       404: {
         headers: {
           [name: string]: unknown;

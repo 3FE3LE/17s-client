@@ -2,8 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import type {
+  BlockedPhone,
+  BlockPhoneInput,
+  MyIdentity,
+  RequestIdentityInput,
+  SchedulePayeeInput,
+  VenuePayees,
   ConfigurePitchPolicyInput,
   CustomerHistory,
+  PhoneFlag,
   MarkNoShowInput,
   ConfigurePitchPricingInput,
   ConfigurePitchSlotsInput,
@@ -28,6 +35,7 @@ import type {
   ReservationWithVenuePitch,
   SevenRcOwnerApi,
   SevenRcPlayerApi,
+  SetPitchActiveInput,
   UpdateVenueSettingsInput,
   VenueReport,
   VenueReservation,
@@ -63,6 +71,14 @@ export const sevenRcQueryKeys = {
     ['seven-rc', 'player', 'venues', venueId, 'pitches'] as const,
   customerHistory: (venueId: string, phone: string) =>
     ['seven-rc', 'owner', 'venues', venueId, 'customer-history', phone] as const,
+  phoneFlags: (venueId: string) => ['seven-rc', 'owner', 'venues', venueId, 'phone-flags'] as const,
+  blockedPhones: (venueId: string) =>
+    ['seven-rc', 'owner', 'venues', venueId, 'blocked-phones'] as const,
+  venuePayees: (venueId: string) => ['seven-rc', 'owner', 'venues', venueId, 'payee'] as const,
+  myIdentity: () => ['seven-rc', 'owner', 'identity'] as const,
+  ownerVenueBlocksBase: ['seven-rc', 'owner', 'venue-blocks'] as const,
+  ownerVenueBlocks: (venueId: string, dateFrom: string, dateTo: string) =>
+    ['seven-rc', 'owner', 'venue-blocks', venueId, dateFrom, dateTo] as const,
   pitchBlocks: (pitchId: string) => ['seven-rc', 'pitches', pitchId, 'blocks'] as const,
   pitchAvailabilityBase: (pitchId: string) =>
     ['seven-rc', 'pitches', pitchId, 'availability'] as const,
@@ -153,6 +169,32 @@ export function useSevenRcConfigurePitchSlotsMutation(
         );
         void queryClient.invalidateQueries({ queryKey });
       }
+      // Venue readiness (publish checklist) is computed on the server from the pitch hours.
+      void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.ownerVenues });
+      void queryClient.invalidateQueries({
+        queryKey: sevenRcQueryKeys.pitchAvailabilityBase(pitchId),
+      });
+    },
+  });
+}
+
+export function useSevenRcSetPitchActiveMutation(
+  api: SevenRcOwnerApi,
+  pitchId: string,
+  venueId?: string | null,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: SetPitchActiveInput) => api.setPitchActive(pitchId, input),
+    onSuccess: () => {
+      if (venueId) {
+        void queryClient.invalidateQueries({
+          queryKey: sevenRcQueryKeys.ownerVenuePitches(venueId),
+        });
+      }
+      // Publish readiness ignores inactive pitches; availability closes or reopens.
+      void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.ownerVenues });
       void queryClient.invalidateQueries({
         queryKey: sevenRcQueryKeys.pitchAvailabilityBase(pitchId),
       });
@@ -174,6 +216,31 @@ export function useSevenRcOwnerVenueReservationsQuery(
         throw new Error('Venue id is required');
       }
       return api.listVenueReservations(venueId, dateFrom, dateTo);
+    },
+    enabled: Boolean(venueId),
+    staleTime: 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    ...options,
+  });
+}
+
+/** Blocks of all pitches in the range, for the owner calendar (one request, not one per pitch). */
+export function useSevenRcOwnerVenueBlocksQuery(
+  api: SevenRcOwnerApi,
+  venueId: string | null,
+  dateFrom: string,
+  dateTo: string,
+  options?: SevenRcRefreshOptions<PitchBlock[]>,
+) {
+  return useQuery<PitchBlock[]>({
+    queryKey: sevenRcQueryKeys.ownerVenueBlocks(venueId ?? 'missing', dateFrom, dateTo),
+    queryFn: () => {
+      if (!venueId) {
+        throw new Error('Venue id is required');
+      }
+      return api.listVenueBlocks(venueId, dateFrom, dateTo);
     },
     enabled: Boolean(venueId),
     staleTime: 60 * 1000,
@@ -277,6 +344,8 @@ export function useSevenRcConfigurePitchPricingMutation(
           queryKey: sevenRcQueryKeys.ownerVenuePitches(venueId),
         });
       }
+      // Venue readiness (publish checklist) depends on the pitch price.
+      void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.ownerVenues });
       void queryClient.invalidateQueries({
         queryKey: sevenRcQueryKeys.pitchAvailabilityBase(pitchId),
       });
@@ -317,6 +386,15 @@ export function useSevenRcRecordReservationPaymentMutation(
   });
 }
 
+export function useSevenRcCheckInMutation(api: SevenRcOwnerApi, venueId?: string | null) {
+  const invalidate = useInvalidateOwnerReservation(venueId);
+
+  return useMutation<ReservationBase, Error, string>({
+    mutationFn: (reservationId) => api.checkInReservation(reservationId),
+    onSuccess: invalidate,
+  });
+}
+
 export function useSevenRcMarkNoShowMutation(api: SevenRcOwnerApi, venueId?: string | null) {
   const invalidate = useInvalidateOwnerReservation(venueId);
 
@@ -337,6 +415,84 @@ export function useSevenRcCustomerHistoryQuery(
     queryFn: () => api.getCustomerHistory(venueId as string, phone as string),
     enabled: Boolean(venueId && phone),
     staleTime: 60_000,
+  });
+}
+
+/** Phones with no-shows or late cancels at one venue. Disabled until the venue is known. */
+export function useSevenRcPhoneFlagsQuery(api: SevenRcOwnerApi, venueId?: string | null) {
+  return useQuery<PhoneFlag[]>({
+    queryKey: sevenRcQueryKeys.phoneFlags(venueId ?? 'missing'),
+    queryFn: () => api.listPhoneFlags(venueId as string),
+    enabled: Boolean(venueId),
+    staleTime: 60_000,
+  });
+}
+
+export function useSevenRcBlockedPhonesQuery(api: SevenRcOwnerApi, venueId?: string | null) {
+  return useQuery<BlockedPhone[]>({
+    queryKey: sevenRcQueryKeys.blockedPhones(venueId ?? 'missing'),
+    queryFn: () => api.listBlockedPhones(venueId as string),
+    enabled: Boolean(venueId),
+    staleTime: 60_000,
+  });
+}
+
+function useInvalidateBlockedPhones(venueId: string) {
+  const queryClient = useQueryClient();
+  return async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.blockedPhones(venueId) }),
+      queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.phoneFlags(venueId) }),
+    ]);
+  };
+}
+
+export function useSevenRcBlockPhoneMutation(api: SevenRcOwnerApi, venueId: string) {
+  const invalidate = useInvalidateBlockedPhones(venueId);
+  return useMutation({
+    mutationFn: (input: BlockPhoneInput) => api.blockPhone(venueId, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSevenRcUnblockPhoneMutation(api: SevenRcOwnerApi, venueId: string) {
+  const invalidate = useInvalidateBlockedPhones(venueId);
+  return useMutation({
+    mutationFn: (blockedId: string) => api.unblockPhone(venueId, blockedId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSevenRcVenuePayeesQuery(api: SevenRcOwnerApi, venueId?: string | null) {
+  return useQuery<VenuePayees>({
+    queryKey: sevenRcQueryKeys.venuePayees(venueId ?? 'missing'),
+    queryFn: () => api.getVenuePayees(venueId as string),
+    enabled: Boolean(venueId),
+    staleTime: 60_000,
+  });
+}
+
+/** Both payee mutations answer with the new state; it replaces the cache directly. */
+function useSetVenuePayees(venueId: string) {
+  const queryClient = useQueryClient();
+  return (payees: VenuePayees) => {
+    queryClient.setQueryData(sevenRcQueryKeys.venuePayees(venueId), payees);
+  };
+}
+
+export function useSevenRcScheduleVenuePayeeMutation(api: SevenRcOwnerApi, venueId: string) {
+  const setPayees = useSetVenuePayees(venueId);
+  return useMutation({
+    mutationFn: (input: SchedulePayeeInput) => api.scheduleVenuePayee(venueId, input),
+    onSuccess: setPayees,
+  });
+}
+
+export function useSevenRcCancelVenuePayeeChangeMutation(api: SevenRcOwnerApi, venueId: string) {
+  const setPayees = useSetVenuePayees(venueId);
+  return useMutation({
+    mutationFn: () => api.cancelVenuePayeeChange(venueId),
+    onSuccess: setPayees,
   });
 }
 
@@ -546,6 +702,7 @@ function useInvalidatePitchBlocks(pitchId: string) {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.pitchBlocks(pitchId) });
+    void queryClient.invalidateQueries({ queryKey: sevenRcQueryKeys.ownerVenueBlocksBase });
     void queryClient.invalidateQueries({
       queryKey: sevenRcQueryKeys.pitchAvailabilityBase(pitchId),
     });
@@ -565,5 +722,39 @@ export function useSevenRcDeletePitchBlockMutation(api: SevenRcOwnerApi, pitchId
   return useMutation({
     mutationFn: (blockId: string) => api.deletePitchBlock(pitchId, blockId),
     onSuccess: invalidate,
+  });
+}
+
+export function useSevenRcMyIdentityQuery(api: SevenRcOwnerApi) {
+  return useQuery<MyIdentity>({
+    queryKey: sevenRcQueryKeys.myIdentity(),
+    queryFn: () => api.getMyIdentity(),
+  });
+}
+
+/**
+ * Both identity mutations answer with the new state. Venue trust changes
+ * server-side once an operator decides, so owner venues are refetched too.
+ */
+function useSetMyIdentity() {
+  const queryClient = useQueryClient();
+  return (identity: MyIdentity) => {
+    queryClient.setQueryData(sevenRcQueryKeys.myIdentity(), identity);
+  };
+}
+
+export function useSevenRcRequestIdentityMutation(api: SevenRcOwnerApi) {
+  const setIdentity = useSetMyIdentity();
+  return useMutation({
+    mutationFn: (input: RequestIdentityInput) => api.requestIdentityVerification(input),
+    onSuccess: setIdentity,
+  });
+}
+
+export function useSevenRcCancelIdentityMutation(api: SevenRcOwnerApi) {
+  const setIdentity = useSetMyIdentity();
+  return useMutation({
+    mutationFn: () => api.cancelIdentityVerification(),
+    onSuccess: setIdentity,
   });
 }

@@ -66,6 +66,7 @@ export type { AppProductFooterProps, AppProductFooterLink } from './components/A
 export {
   Ban,
   Banknote,
+  Bell,
   CalendarClock,
   Check,
   CheckCircle2,

@@ -19,7 +19,7 @@
 ## Do not modify without confirmation
 
 - `apps/seven-rc-web/proxy.ts` — auth bridge; coordinate with auth-owner.
-- `apps/seven-rc-web/vercel.mjs` — Vercel project wiring.
+- `apps/seven-rc-web/vercel.json` — Vercel project wiring (ignoreCommand).
 - `apps/seven-rc-web/pnpm-lock.yaml` — only via `pnpm install` in this app dir.
 - `17s-client/packages/core/src/api-schema.ts` — generated; regenerate, don't hand-edit.
 - `17s-client/packages/modules/seven-reservations-club/**` — shared with `seven-rc-mobile`; coordinate cross-app.

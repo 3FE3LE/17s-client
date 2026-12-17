@@ -6,6 +6,7 @@ export {
   ArrowLeft,
   Ban,
   Banknote,
+  Bell,
   CalendarClock,
   Check,
   CheckCircle2,

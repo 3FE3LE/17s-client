@@ -11,6 +11,15 @@ export interface CreateI18nOptions {
 }
 
 /**
+ * A value that ends in a period ("9:00 p. m.") placed before the sentence's own
+ * period printed "p. m..". Exactly two dots collapse to one; an ellipsis
+ * ("Guardando...") is left alone.
+ */
+export function collapseDoublePeriod(value: string): string {
+  return value.replace(/(?<!\.)\.\.(?!\.)/g, '.');
+}
+
+/**
  * Builds an isolated i18next instance (one per request on the server, one per
  * app on the client). Synchronous: resources are bundled, no backend loader.
  */
@@ -21,6 +30,11 @@ export function createI18n({ locale, resources = {} }: CreateI18nOptions): I18nI
   }
 
   const instance = createInstance();
+  instance.use({
+    type: 'postProcessor',
+    name: 'collapseDoublePeriod',
+    process: (value: unknown) => (typeof value === 'string' ? collapseDoublePeriod(value) : value),
+  });
   void instance.init({
     lng: locale,
     fallbackLng: DEFAULT_LOCALE,
@@ -31,6 +45,7 @@ export function createI18n({ locale, resources = {} }: CreateI18nOptions): I18nI
     initAsync: false,
     interpolation: { escapeValue: false },
     returnNull: false,
+    postProcess: ['collapseDoublePeriod'],
   });
   return instance;
 }
