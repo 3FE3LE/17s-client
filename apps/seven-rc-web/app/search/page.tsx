@@ -22,6 +22,19 @@ export default async function SearchPage({ searchParams }: PageProps) {
   const raw = (await searchParams).q;
   const query = (Array.isArray(raw) ? raw[0] : raw)?.trim().slice(0, 80) ?? '';
   const [{ t, locale }, venues] = await Promise.all([getServerT('play'), fetchPublicVenues(query)]);
+  // Nothing published yet: a search box and "0 complejos" lead nowhere. Say Seven is
+  // starting, tell the player how to bring their venue, and give owners the way in.
+  if (!query && venues.length === 0) {
+    return (
+      <LaunchingDirectory
+        heading={t('search.title')}
+        title={t('search.launching.title')}
+        body={t('search.launching.body')}
+        players={t('search.launching.players')}
+        owners={t('search.launching.owners')}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto grid w-full max-w-[var(--container-content)] gap-lg px-lg py-xl">
@@ -134,6 +147,47 @@ export default async function SearchPage({ searchParams }: PageProps) {
           {t('search.ownerLink')}
         </Link>
       </p>
+    </main>
+  );
+}
+
+function LaunchingDirectory(copy: {
+  heading: string;
+  title: string;
+  body: string;
+  players: string;
+  owners: string;
+}) {
+  return (
+    <main className="mx-auto grid w-full max-w-[var(--container-content)] gap-lg px-lg py-xl">
+      <header className="grid gap-xs">
+        <h1 className="m-0 font-arvo text-2xl leading-[1.2] text-text">{copy.heading}</h1>
+      </header>
+      <section
+        aria-labelledby="launching-title"
+        className="grid justify-items-start gap-sm rounded-[var(--radius-lg)] border border-border-default bg-surface-panel p-lg"
+      >
+        <h2 id="launching-title" className="m-0 font-arvo text-xl leading-[1.25] text-text">
+          {copy.title}
+        </h2>
+        <p className="m-0 max-w-[var(--container-measure)] text-md leading-[1.5] text-text">
+          {copy.body}
+        </p>
+        <p className="m-0 max-w-[var(--container-measure)] text-md leading-[1.5] text-muted">
+          {copy.players}
+        </p>
+        <Link
+          href="/start"
+          className={buttonRecipe({
+            intent: 'primary',
+            size: 'md',
+            platform: 'web',
+            fullWidth: false,
+          })}
+        >
+          {copy.owners}
+        </Link>
+      </section>
     </main>
   );
 }

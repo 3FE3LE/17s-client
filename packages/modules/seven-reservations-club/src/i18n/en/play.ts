@@ -172,6 +172,13 @@ export const play = {
     open: 'See schedule',
     ownerPrompt: 'Own a venue?',
     ownerLink: 'Publish it for free',
+    launching: {
+      title: 'Seven is just starting',
+      body: 'No venues are published yet: we are adding the first ones.',
+      players:
+        'Always play at the same venue? Tell its manager: they can publish it for free and get your bookings here.',
+      owners: 'Publish your venue for free',
+    },
   },
   venuePage: {
     notFound: 'Venue not found | Seven Reservations Club',
