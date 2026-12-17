@@ -1,6 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { applyServerFieldErrors } from '@17suit/core';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from '@17suit/i18n/react';
+import { useState } from 'react';
+import { Controller, useForm, type Control } from 'react-hook-form';
+import { z } from 'zod';
 import { SevenRcApiError } from '@17suit/module-seven-reservations-club';
 import { AppButton, AppInput } from '@17suit/ui';
 import {
@@ -30,6 +35,97 @@ import {
 const HEADING_ID = 'bloqueos-title';
 const REASON_MAX = 200;
 
+const TIME_PATTERN = /^\d{2}:\d{2}$/;
+
+function buildBlockSchema(timeZone: string) {
+  return z
+    .object({
+      date: z.string().min(1, 'dateRequired'),
+      startTime: z.string().regex(TIME_PATTERN, 'startRequired'),
+      endTime: z.string().regex(TIME_PATTERN, 'endRequired'),
+      reason: z.string().max(REASON_MAX),
+    })
+    .superRefine((values, issues) => {
+      if (
+        !values.date ||
+        !TIME_PATTERN.test(values.startTime) ||
+        !TIME_PATTERN.test(values.endTime)
+      ) {
+        return;
+      }
+      if (values.endTime <= values.startTime) {
+        issues.addIssue({
+          code: 'custom',
+          path: ['endTime'],
+          message: 'endBeforeStart',
+        });
+        return;
+      }
+      const endAt = zonedTimeToInstant(values.date, values.endTime, timeZone);
+      if (endAt.getTime() <= Date.now()) {
+        issues.addIssue({
+          code: 'custom',
+          path: ['endTime'],
+          message: 'endPassed',
+        });
+      }
+    });
+}
+type BlockValues = z.infer<ReturnType<typeof buildBlockSchema>>;
+
+function BlockTextField({
+  control,
+  name,
+  label,
+  type,
+  min,
+}: {
+  control: Control<BlockValues>;
+  name: 'date' | 'startTime' | 'endTime';
+  label: string;
+  type: 'date' | 'time';
+  min?: string;
+}) {
+  const { t } = useTranslation('owner');
+  const field = {
+    date: 'blockDate',
+    startTime: 'blockStart',
+    endTime: 'blockEnd',
+  }[name];
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field: input, fieldState }) => (
+        <div className="grid content-start gap-xs">
+          <AppInput
+            type={type}
+            name={field}
+            label={label}
+            {...(min ? { min } : {})}
+            error={Boolean(fieldState.error)}
+            value={input.value}
+            onChangeText={input.onChange}
+            onBlur={input.onBlur}
+          />
+          <InlineError
+            message={
+              fieldState.error?.message
+                ? fieldState.error.message.includes(':')
+                  ? t(fieldState.error.message)
+                  : t(`pitchBlocks.errors.${fieldState.error.message}`)
+                : null
+            }
+          />
+        </div>
+      )}
+    />
+  );
+}
+
+/** Server DTO property to form field. The reason has no inline error. */
+const SERVER_FIELD_MAP = { startAt: 'startTime', endAt: 'endTime' } as const;
+
 export interface PitchBlocksSectionProps {
   pitches: PitchWithPricing[];
   timeZone: string;
@@ -43,6 +139,7 @@ export interface PitchBlocksSectionProps {
  * returns them, so the owner can resolve those first.
  */
 export function PitchBlocksSection({ pitches, timeZone, todayKey }: PitchBlocksSectionProps) {
+  const { t } = useTranslation('owner');
   const [explicitPitchId, setExplicitPitchId] = useState<string | null>(null);
   const pitch = pitches.find((item) => item.id === explicitPitchId) ?? pitches[0] ?? null;
 
@@ -50,31 +147,29 @@ export function PitchBlocksSection({ pitches, timeZone, todayKey }: PitchBlocksS
     <section aria-labelledby={HEADING_ID} className="mt-lg grid gap-md">
       <SectionHeader
         id={HEADING_ID}
-        title="Bloqueos de horario"
-        description="Cierra una cancha por mantenimiento, un evento privado o una reserva que tomaste por otro medio. Ese horario deja de ofrecerse a los jugadores."
+        title={t('pitchBlocks.title')}
+        description={t('pitchBlocks.description')}
       />
       {!pitch ? (
-        <p className="m-0 text-md leading-[1.5] text-muted">
-          Agrega una cancha para poder bloquear sus horarios.
-        </p>
+        <p className="m-0 text-md leading-[1.5] text-muted">{t('pitchBlocks.noPitch')}</p>
       ) : (
         <>
           {pitches.length > 1 ? (
             <div className="max-w-[var(--container-form)]">
               <SelectField
-                label="Cancha"
+                label={t('pitchBlocks.pitch')}
                 name="blockPitch"
                 value={pitch.id}
                 onChangeValue={setExplicitPitchId}
                 options={pitches.map((item) => ({
                   value: item.id,
-                  label: `${item.name} · ${sportLabel(item.sportType)}`,
+                  label: `${item.name} · ${sportLabel(item.sportType, t)}`,
                 }))}
               />
             </div>
           ) : (
             <p className="m-0 text-md font-bold leading-[1.5] text-text">
-              {pitch.name} · {sportLabel(pitch.sportType)}
+              {pitch.name} · {sportLabel(pitch.sportType, t)}
             </p>
           )}
           <PitchBlocksPanel key={pitch.id} pitch={pitch} timeZone={timeZone} todayKey={todayKey} />
@@ -93,61 +188,59 @@ function PitchBlocksPanel({
   timeZone: string;
   todayKey: string;
 }) {
+  const { t, i18n } = useTranslation('owner');
+  const locale = i18n.language;
   // Fixed per mount: it is part of the request, not of the query key.
   const [from] = useState(() => new Date().toISOString());
   const blocksQuery = usePitchBlocksQuery(pitch.id, from);
   const createMutation = useCreatePitchBlockMutation(pitch.id);
   const deleteMutation = useDeletePitchBlockMutation(pitch.id);
 
-  const [date, setDate] = useState(todayKey);
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
-  const [reason, setReason] = useState('');
+  const {
+    control,
+    handleSubmit,
+    getValues,
+    reset,
+    setError: setFieldError,
+  } = useForm<BlockValues>({
+    resolver: zodResolver(buildBlockSchema(timeZone)),
+    defaultValues: { date: todayKey, startTime: '', endTime: '', reason: '' },
+  });
   const [error, setError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<ReservationBase[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const onSubmit = handleSubmit(async (values) => {
     setError(null);
     setConflicts([]);
     setNotice(null);
-
-    if (!date || !startTime || !endTime) {
-      setError('Elige la fecha y las horas de inicio y fin del bloqueo.');
-      return;
-    }
-    if (endTime <= startTime) {
-      setError('La hora de fin debe ser posterior a la de inicio.');
-      return;
-    }
-    const startAt = zonedTimeToInstant(date, startTime, timeZone);
-    const endAt = zonedTimeToInstant(date, endTime, timeZone);
-    if (endAt.getTime() <= Date.now()) {
-      setError('Ese horario ya pasó. Elige uno más tarde.');
-      return;
-    }
+    const startAt = zonedTimeToInstant(values.date, values.startTime, timeZone);
+    const endAt = zonedTimeToInstant(values.date, values.endTime, timeZone);
+    const reason = values.reason.trim();
 
     try {
       const created = await createMutation.mutateAsync({
         startAt: startAt.toISOString(),
         endAt: endAt.toISOString(),
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
+        ...(reason ? { reason } : {}),
       });
       setNotice(
-        `${pitch.name} bloqueada: ${formatSlotWhen(created.startAt, created.endAt, timeZone)}.`,
+        t('pitchBlocks.blocked', {
+          pitch: pitch.name,
+          when: formatSlotWhen(created.startAt, created.endAt, timeZone, locale),
+        }),
       );
-      setStartTime('');
-      setEndTime('');
-      setReason('');
+      reset({ ...getValues(), startTime: '', endTime: '', reason: '' });
     } catch (caught) {
       if (caught instanceof SevenRcApiError && caught.status === 409) {
         setConflicts(caught.conflicts);
       }
-      setError(describeError(caught, 'No se pudo crear el bloqueo.'));
+      if (!applyServerFieldErrors(caught, setFieldError, SERVER_FIELD_MAP)) {
+        setError(describeError(caught, t('pitchBlocks.createError')));
+      }
     }
-  }
+  });
 
   async function onRemove(block: PitchBlock) {
     setError(null);
@@ -157,10 +250,12 @@ function PitchBlocksPanel({
     try {
       await deleteMutation.mutateAsync(block.id);
       setNotice(
-        `Bloqueo quitado: ${formatSlotWhen(block.startAt, block.endAt, timeZone)}. Ese horario vuelve a estar disponible.`,
+        t('pitchBlocks.removed', {
+          when: formatSlotWhen(block.startAt, block.endAt, timeZone, locale),
+        }),
       );
     } catch (caught) {
-      setError(describeError(caught, 'No se pudo quitar el bloqueo.'));
+      setError(describeError(caught, t('pitchBlocks.removeError')));
     } finally {
       setRemovingId(null);
     }
@@ -174,60 +269,60 @@ function PitchBlocksPanel({
         onSubmit={(event) => void onSubmit(event)}
         aria-labelledby={`${HEADING_ID}-nuevo`}
         className="grid gap-sm"
+        noValidate
       >
         <h3 id={`${HEADING_ID}-nuevo`} className="m-0 font-arvo text-md text-text">
-          Nuevo bloqueo
+          {t('pitchBlocks.new')}
         </h3>
         <div className="grid max-w-[var(--container-form)] gap-sm sm:grid-cols-3">
-          <AppInput
+          <BlockTextField
+            control={control}
+            name="date"
+            label={t('pitchBlocks.date')}
             type="date"
-            name="blockDate"
-            label="Fecha"
-            required
             min={todayKey}
-            value={date}
-            onChangeText={setDate}
           />
-          <AppInput
+          <BlockTextField
+            control={control}
+            name="startTime"
+            label={t('pitchBlocks.from')}
             type="time"
-            name="blockStart"
-            label="Desde"
-            required
-            value={startTime}
-            onChangeText={setStartTime}
           />
-          <AppInput
+          <BlockTextField
+            control={control}
+            name="endTime"
+            label={t('pitchBlocks.to')}
             type="time"
-            name="blockEnd"
-            label="Hasta"
-            required
-            value={endTime}
-            onChangeText={setEndTime}
           />
         </div>
         <div className="max-w-[var(--container-form)]">
-          <HintedInput
-            type="text"
-            name="blockReason"
-            label="Motivo (opcional)"
-            maxLength={REASON_MAX}
-            autoComplete="off"
-            value={reason}
-            onChangeText={setReason}
-            hint="Solo lo ves tú. Ej.: Mantenimiento del césped."
+          <Controller
+            control={control}
+            name="reason"
+            render={({ field }) => (
+              <HintedInput
+                type="text"
+                name="blockReason"
+                label={t('pitchBlocks.reason')}
+                maxLength={REASON_MAX}
+                autoComplete="off"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                hint={t('pitchBlocks.reasonHint')}
+              />
+            )}
           />
         </div>
         <div className="grid gap-sm sm:max-w-[280px]">
           <AppButton type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Bloqueando…' : 'Bloquear horario'}
+            {createMutation.isPending ? t('pitchBlocks.blocking') : t('pitchBlocks.block')}
           </AppButton>
         </div>
         <InlineError message={error} />
         {conflicts.length > 0 ? (
           <div className="grid gap-xs" role="alert">
-            <p className="m-0 text-sm leading-[18px] text-text">
-              Estas reservas activas se cruzan con el bloqueo:
-            </p>
+            <p className="m-0 text-sm leading-[18px] text-text">{t('pitchBlocks.conflicts')}</p>
             <ul className="m-0 grid list-none gap-xs p-0">
               {conflicts.map((reservation) => (
                 <li
@@ -235,10 +330,10 @@ function PitchBlocksPanel({
                   className="rounded-[var(--radius-lg)] border border-border-default bg-background px-md py-sm text-sm leading-[18px] text-text"
                 >
                   <span className="first-letter:uppercase">
-                    {formatSlotWhen(reservation.startAt, reservation.endAt, timeZone)}
+                    {formatSlotWhen(reservation.startAt, reservation.endAt, timeZone, locale)}
                   </span>{' '}
-                  · {reservation.customerName ?? 'Jugador sin nombre'} ·{' '}
-                  {reservationStatus(reservation.status).label}
+                  · {reservation.customerName ?? t('pitchBlocks.unnamedPlayer')} ·{' '}
+                  {reservationStatus(reservation.status, t).label}
                 </li>
               ))}
             </ul>
@@ -248,25 +343,23 @@ function PitchBlocksPanel({
       </form>
 
       <div className="grid gap-sm">
-        <h3 className="m-0 font-arvo text-md text-text">Bloqueos vigentes</h3>
+        <h3 className="m-0 font-arvo text-md text-text">{t('pitchBlocks.current')}</h3>
         {blocksQuery.isLoading ? (
-          <ListSkeleton rows={1} label="Cargando bloqueos" />
+          <ListSkeleton rows={1} label={t('pitchBlocks.loading')} />
         ) : blocksQuery.error && !blocksQuery.data ? (
           <div className="grid gap-sm">
-            <InlineError
-              message={describeError(blocksQuery.error, 'No se pudieron cargar los bloqueos.')}
-            />
+            <InlineError message={describeError(blocksQuery.error, t('pitchBlocks.loadError'))} />
             <AppButton
               variant="neutral"
               fullWidth={false}
               onPress={() => void blocksQuery.refetch()}
             >
-              Reintentar
+              {t('pitchBlocks.retry')}
             </AppButton>
           </div>
         ) : blocks.length === 0 ? (
           <p className="m-0 text-md leading-[1.5] text-muted">
-            {pitch.name} no tiene bloqueos próximos.
+            {t('pitchBlocks.none', { pitch: pitch.name })}
           </p>
         ) : (
           <ul className="m-0 grid list-none gap-sm p-0">
@@ -277,7 +370,7 @@ function PitchBlocksPanel({
               >
                 <div className="grid gap-xs">
                   <p className="m-0 text-md font-bold leading-[1.4] text-text first-letter:uppercase">
-                    {formatSlotWhen(block.startAt, block.endAt, timeZone)}
+                    {formatSlotWhen(block.startAt, block.endAt, timeZone, locale)}
                   </p>
                   {block.reason ? (
                     <p className="m-0 text-sm leading-[18px] text-muted">{block.reason}</p>
@@ -288,9 +381,11 @@ function PitchBlocksPanel({
                   fullWidth={false}
                   disabled={removingId === block.id}
                   onPress={() => void onRemove(block)}
-                  aria-label={`Quitar bloqueo de ${formatSlotWhen(block.startAt, block.endAt, timeZone)}`}
+                  aria-label={t('pitchBlocks.removeLabel', {
+                    when: formatSlotWhen(block.startAt, block.endAt, timeZone, locale),
+                  })}
                 >
-                  {removingId === block.id ? 'Quitando…' : 'Quitar'}
+                  {removingId === block.id ? t('pitchBlocks.removing') : t('pitchBlocks.remove')}
                 </AppButton>
               </li>
             ))}

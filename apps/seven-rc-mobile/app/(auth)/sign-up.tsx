@@ -1,104 +1,108 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { signUpSchema, type SignUpValues } from '@17suit/core';
 import { useSignUp } from '@clerk/clerk-expo';
-import { AppButton, AppLinkAction, GapView } from '@17suit/ui-native';
+import { useTranslation } from '@17suit/i18n/react';
+import { AppButton, AppDivider, AppLinkAction, GapView } from '@17suit/ui-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { FormError, FormField } from '../../components/form-field';
+import { GoogleAuthButton } from '../../components/google-auth-button';
 import { Screen } from '../../components/screen';
+import { authErrorText } from '../../lib/auth-errors';
 import { humanizeClerkError } from '../../lib/error-messages';
 
 export default function SignUpScreen() {
   const router = useRouter();
+  const { t } = useTranslation('mobile');
   const { isLoaded, signUp, setActive } = useSignUp();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const { control, handleSubmit, formState } = useForm<SignUpValues>({
+    resolver: zodResolver(signUpSchema),
+    defaultValues: { email: '', password: '', confirmPassword: '' },
+  });
 
-  const emailError = submitAttempted && email.trim().length === 0 ? 'Ingresa tu correo.' : null;
-  const passwordError =
-    submitAttempted && password.trim().length === 0 ? 'Crea una contraseña.' : null;
-  const confirmError = !submitAttempted
-    ? null
-    : confirmPassword.trim().length === 0
-      ? 'Repite la contraseña.'
-      : password !== confirmPassword
-        ? 'Las contraseñas no coinciden.'
-        : null;
-
-  const handleCreateAccount = async () => {
+  const handleCreateAccount = handleSubmit(async (values) => {
     if (!isLoaded) return;
-    setSubmitAttempted(true);
     setFormError(null);
-    if (
-      email.trim().length === 0 ||
-      password.trim().length === 0 ||
-      confirmPassword.trim().length === 0 ||
-      password !== confirmPassword
-    ) {
-      return;
-    }
-
-    setIsSubmitting(true);
     try {
-      const result = await signUp.create({ emailAddress: email.trim(), password });
+      const result = await signUp.create({ emailAddress: values.email, password: values.password });
 
       if (result.status === 'complete' && result.createdSessionId) {
         await setActive?.({ session: result.createdSessionId });
+        // The splash routes on: home, a pending booking or the owner draft.
+        router.replace('/');
         return;
       }
 
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
       router.push('/sign-up-verify');
     } catch (err) {
-      setFormError(humanizeClerkError(err, 'No pudimos crear la cuenta. Inténtalo de nuevo.'));
-    } finally {
-      setIsSubmitting(false);
+      setFormError(humanizeClerkError(err, t('auth.signUp.failed'), t));
     }
-  };
+  });
 
   return (
-    <Screen
-      back={false}
-      title="Crear cuenta"
-      subtitle="Te enviaremos un código para verificar tu correo."
-    >
+    <Screen back={false} title={t('auth.createAccount')} subtitle={t('auth.signUp.subtitle')}>
       <GapView gap="sm">
-        <FormField
-          label="Correo"
-          kind="email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="tu@correo.com"
-          error={emailError}
-          returnKeyType="next"
+        <GoogleAuthButton onError={setFormError} />
+
+        <AppDivider />
+
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <FormField
+              label={t('auth.email')}
+              kind="email"
+              value={field.value}
+              onChangeText={field.onChange}
+              placeholder={t('auth.emailPlaceholder')}
+              returnKeyType="next"
+              error={authErrorText(fieldState.error?.message, t)}
+            />
+          )}
         />
-        <FormField
-          label="Contraseña"
-          kind="new-password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Mínimo 8 caracteres"
-          error={passwordError}
-          returnKeyType="next"
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <FormField
+              label={t('auth.password')}
+              kind="new-password"
+              value={field.value}
+              onChangeText={field.onChange}
+              placeholder={t('auth.passwordHint')}
+              returnKeyType="next"
+              error={authErrorText(fieldState.error?.message, t)}
+            />
+          )}
         />
-        <FormField
-          label="Repetir contraseña"
-          kind="new-password"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-          error={confirmError}
-          returnKeyType="go"
-          onSubmitEditing={() => {
-            void handleCreateAccount();
-          }}
+        <Controller
+          control={control}
+          name="confirmPassword"
+          render={({ field, fieldState }) => (
+            <FormField
+              label={t('auth.repeatPassword')}
+              kind="new-password"
+              value={field.value}
+              onChangeText={field.onChange}
+              returnKeyType="go"
+              onSubmitEditing={() => {
+                void handleCreateAccount();
+              }}
+              error={authErrorText(fieldState.error?.message, t)}
+            />
+          )}
         />
         <FormError message={formError} />
-        <AppButton onPress={handleCreateAccount} disabled={isSubmitting}>
-          {isSubmitting ? 'Creando cuenta…' : 'Crear cuenta'}
+        <AppButton onPress={handleCreateAccount} disabled={formState.isSubmitting}>
+          {formState.isSubmitting ? t('auth.signUp.submitting') : t('auth.createAccount')}
         </AppButton>
-        <AppLinkAction onPress={() => router.push('/sign-in')}>Ya tengo una cuenta</AppLinkAction>
+        <AppLinkAction onPress={() => router.push('/sign-in')}>
+          {t('auth.signUp.haveAccount')}
+        </AppLinkAction>
       </GapView>
     </Screen>
   );

@@ -11,6 +11,7 @@ import {
 } from '@17suit/ui';
 import { useId, type ReactNode, type RefObject } from 'react';
 import { formatUpdatedAgo } from '@/lib/seven-rc-format';
+import { useTranslation } from '@17suit/i18n/react';
 import { useNow } from '@/lib/use-now';
 
 /**
@@ -145,6 +146,7 @@ export function TextAreaField({
   maxLength,
   rows = 3,
   placeholder,
+  errorMessage = null,
 }: {
   label: string;
   name: string;
@@ -154,10 +156,12 @@ export function TextAreaField({
   maxLength?: number;
   rows?: number;
   placeholder?: string;
+  errorMessage?: string | null;
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
-  const classes = inputRecipe({ state: 'default', platform: 'web' });
+  const errorId = `${id}-error`;
+  const classes = inputRecipe({ state: errorMessage ? 'error' : 'default', platform: 'web' });
   return (
     <div className={classes.root}>
       <label htmlFor={id} className={classes.fieldLabel}>
@@ -170,11 +174,16 @@ export function TextAreaField({
         rows={rows}
         maxLength={maxLength}
         placeholder={placeholder}
-        aria-describedby={hint ? hintId : undefined}
+        aria-describedby={
+          [hint ? hintId : null, errorMessage ? errorId : null].filter(Boolean).join(' ') ||
+          undefined
+        }
+        aria-invalid={errorMessage ? true : undefined}
         onChange={(event) => onChangeValue(event.target.value)}
         className={cx(classes.control, 'h-auto min-h-[88px] resize-y py-2 leading-[1.5]')}
       />
       {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      <InlineError id={errorId} message={errorMessage} />
     </div>
   );
 }
@@ -320,7 +329,7 @@ export function ChoiceChip({
         'relative flex min-h-11 cursor-pointer select-none flex-col justify-center rounded-[var(--radius-md)] border border-border-strong bg-surface px-3 py-2 text-text transition-colors',
         'hover:border-action-primary',
         'has-[:checked]:border-action-primary has-[:checked]:bg-action-primary-soft',
-        'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-action-primary/40',
+        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-action-primary',
         'has-[:disabled]:cursor-not-allowed has-[:disabled]:border-border-default has-[:disabled]:bg-transparent has-[:disabled]:text-muted has-[:disabled]:hover:border-border-default',
         className,
       )}
@@ -348,7 +357,7 @@ export function RefreshControl({
   dataUpdatedAt,
   isFetching,
   onRefresh,
-  label = 'Actualizar',
+  label,
 }: {
   dataUpdatedAt: number;
   isFetching: boolean;
@@ -356,10 +365,13 @@ export function RefreshControl({
   label?: string;
 }) {
   const now = useNow();
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap items-center gap-sm">
       <p className="m-0 text-sm leading-[18px] text-muted tabular-nums">
-        {isFetching ? 'Actualizando…' : formatUpdatedAgo(dataUpdatedAt, now || dataUpdatedAt)}
+        {isFetching
+          ? t('format:updated.refreshing')
+          : formatUpdatedAgo(dataUpdatedAt, now || dataUpdatedAt, t)}
       </p>
       <AppButton
         variant="neutral"
@@ -377,7 +389,7 @@ export function RefreshControl({
             aria-hidden
             className={isFetching ? 'motion-safe:animate-spin' : ''}
           />
-          {label}
+          {label ?? t('format:updated.refresh')}
         </span>
       </AppButton>
     </div>

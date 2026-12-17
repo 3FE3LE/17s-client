@@ -19,7 +19,7 @@
 ## Do not modify without confirmation
 
 - `apps/fifteen-ac-web/proxy.ts` — auth bridge; coordinate with auth-owner.
-- `apps/fifteen-ac-web/vercel.mjs` — Vercel project wiring.
+- `apps/fifteen-ac-web/vercel.json` — Vercel project wiring (ignoreCommand).
 - `apps/fifteen-ac-web/pnpm-lock.yaml` — only via `pnpm install` in this app dir.
 - `17s-client/packages/core/src/api-schema.ts` — generated; regenerate, don't hand-edit.
 - `17s-client/packages/modules/fifteen-all-check/**` — shared with `fifteen-ac-mobile`; coordinate cross-app.

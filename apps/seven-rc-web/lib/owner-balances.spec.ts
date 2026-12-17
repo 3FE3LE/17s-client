@@ -7,6 +7,7 @@ import {
   paymentStatusLabel,
 } from './owner-balances';
 import { outstandingMinor, summarizeReservations } from './owner-report';
+import { tEs } from './test-translate';
 
 function res(o: Partial<VenueReservation>): VenueReservation {
   return {
@@ -41,6 +42,26 @@ describe('outstandingMinor', () => {
 });
 
 describe('filterByPayment', () => {
+  it('leaves out closed bookings where no money moved, keeps those with payments', () => {
+    const list = [
+      res({ id: 'expired', status: 'expired' }),
+      res({ id: 'rejected', status: 'rejected' }),
+      res({
+        id: 'cancelledPaid',
+        status: 'cancelled',
+        paymentStatus: 'deposit_paid',
+        paidMinor: 30,
+      }),
+      res({ id: 'cancelledRefunded', status: 'cancelled', paymentStatus: 'refunded' }),
+      res({ id: 'owed', status: 'confirmed' }),
+    ];
+    expect(
+      filterByPayment(list, 'all')
+        .map((item) => item.id)
+        .sort(),
+    ).toEqual(['cancelledPaid', 'cancelledRefunded', 'owed']);
+  });
+
   const list = [
     res({ id: 'late', startAt: '2026-11-22T15:00:00.000Z', paymentStatus: 'paid' }),
     res({ id: 'early', startAt: '2026-11-18T15:00:00.000Z', paymentStatus: 'unpaid' }),
@@ -79,6 +100,6 @@ describe('helpers', () => {
   it('validates filter values and labels statuses', () => {
     expect(isPaymentFilter('unpaid')).toBe(true);
     expect(isPaymentFilter('nope')).toBe(false);
-    expect(paymentStatusLabel('deposit_paid')).toBe('Anticipo pagado');
+    expect(paymentStatusLabel('deposit_paid', tEs)).toBe('Anticipo pagado');
   });
 });

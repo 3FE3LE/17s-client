@@ -23,7 +23,7 @@ test.describe('Public booking flow', () => {
     await form.getByLabel('Tu teléfono o WhatsApp').fill('+57 300 123 4567');
     await form.getByRole('button', { name: 'Reservar' }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/c/${SLUG}/reserva/[0-9a-f-]{36}(#.*)?$`));
+    await expect(page).toHaveURL(new RegExp(`/c/${SLUG}/booking/[0-9a-f-]{36}(#.*)?$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Tu reserva' })).toBeVisible();
     await expect(page.getByText('Pendiente de confirmación')).toBeVisible();
     await expect(page.getByText('Complejo E2E').first()).toBeVisible();

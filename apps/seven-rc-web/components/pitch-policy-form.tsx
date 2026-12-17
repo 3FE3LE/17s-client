@@ -1,7 +1,12 @@
 'use client';
 
+import { applyServerFieldErrors, optionalIntInRange } from '@17suit/core';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { AppButton } from '@17suit/ui';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { looksLikePaymentAccount } from '@17suit/module-seven-reservations-club';
+import { z } from 'zod';
 import {
   HintedInput,
   InlineError,
@@ -9,18 +14,15 @@ import {
   SelectField,
   TextAreaField,
 } from '@/components/seven-rc-ui';
-import {
-  asDepositPolicy,
-  DEPOSIT_POLICY_LABEL,
-  DEPOSIT_POLICY_OPTIONS,
-  type DepositPolicy,
-} from '@/lib/deposit-policy';
+import { asDepositPolicy, DEPOSIT_POLICY_VALUES, type DepositPolicy } from '@/lib/deposit-policy';
 import {
   useConfigurePitchPolicyMutation,
   type OwnerVenue,
   type PitchWithPricing,
 } from '@/lib/owner-queries';
 import { describeError } from '@/lib/seven-rc-errors';
+import { venueTakesDeposits } from '@/lib/venue-trust';
+import { useTranslation } from '@17suit/i18n/react';
 
 /** Empty means "inherit the venue"; anything else must be an integer in range. */
 export function parseOptionalInt(
@@ -35,34 +37,73 @@ export function parseOptionalInt(
   return parsed >= min && parsed <= max ? parsed : 'invalid';
 }
 
+/** Server DTO property to form field, only for fields with an inline error. */
+const SERVER_FIELD_MAP = {
+  depositPercent: 'depositPercent',
+  depositFromMinutes: 'depositFromMinutes',
+  holdMinutes: 'holdMinutes',
+  cancellationWindowHours: 'cancellationWindowHours',
+  paymentInstructions: 'paymentInstructions',
+} as const;
+
+const POLICY_LABEL_KEY: Record<DepositPolicy, string> = {
+  refund: 'depositPolicy.refund',
+  retain: 'depositPolicy.retain',
+  owner_decides: 'depositPolicy.ownerDecides',
+};
+
 const FIELDS = [
   {
     key: 'depositPercent',
     name: 'depositPercent',
-    label: 'Anticipo (% del precio)',
+    labelKey: 'policyFields.depositPercent',
     min: 0,
     max: 100,
-    error: 'Usa un número entero entre 0 y 100.',
+    error: 'policyErrors.depositPercent',
+  },
+  {
+    key: 'depositFromMinutes',
+    name: 'depositFromMinutes',
+    labelKey: 'policyFields.depositFromMinutes',
+    min: 0,
+    max: 1440,
+    error: 'policyErrors.depositFromMinutes',
   },
   {
     key: 'holdMinutes',
     name: 'holdMinutes',
-    label: 'Minutos para pagar el anticipo',
+    labelKey: 'policyFields.holdMinutes',
     min: 5,
     max: 1440,
-    error: 'Usa entre 5 y 1440 minutos (24 h).',
+    error: 'policyErrors.holdMinutes',
   },
   {
     key: 'cancellationWindowHours',
     name: 'cancellationWindowHours',
-    label: 'Cancelación en línea (horas antes)',
+    labelKey: 'policyFields.cancellationWindowHours',
     min: 0,
     max: 168,
-    error: 'Usa entre 0 y 168 horas (7 días).',
+    error: 'policyErrors.cancellationWindowHours',
   },
 ] as const;
 
 type NumericKey = (typeof FIELDS)[number]['key'];
+
+const policyOverride = z.union([z.enum(['retain', 'refund', 'owner_decides']), z.literal('')]);
+
+const pitchPolicySchema = z.object({
+  depositPercent: optionalIntInRange(0, 100, FIELDS[0].error),
+  depositFromMinutes: optionalIntInRange(0, 1440, FIELDS[1].error),
+  holdMinutes: optionalIntInRange(5, 1440, FIELDS[2].error),
+  cancellationWindowHours: optionalIntInRange(0, 168, FIELDS[3].error),
+  paymentInstructions: z
+    .string()
+    .refine((value) => !looksLikePaymentAccount(value), 'settings.paymentInstructions.noAccount'),
+  lateCancelDeposit: policyOverride,
+  noShowDeposit: policyOverride,
+  conditionsText: z.string().max(1000),
+});
+type PitchPolicyValues = z.infer<typeof pitchPolicySchema>;
 
 /** Booking conditions for one pitch. Blank fields inherit the venue's value. */
 export function PitchPolicyForm({
@@ -74,65 +115,79 @@ export function PitchPolicyForm({
   venue: Pick<
     OwnerVenue,
     | 'depositPercent'
+    | 'depositFromMinutes'
     | 'holdMinutes'
     | 'cancellationWindowHours'
     | 'paymentInstructions'
     | 'lateCancelDeposit'
     | 'noShowDeposit'
     | 'conditionsText'
+    | 'trustLevel'
   >;
   pitch: PitchWithPricing;
 }) {
+  const { t } = useTranslation('venue');
+  const policyOptions = DEPOSIT_POLICY_VALUES.map((value) => ({
+    value,
+    label: t(POLICY_LABEL_KEY[value]),
+  }));
   const mutation = useConfigurePitchPolicyMutation(pitch.id, venueId);
-  const [values, setValues] = useState<Record<NumericKey, string>>({
-    depositPercent: pitch.depositPercent === null ? '' : String(pitch.depositPercent),
-    holdMinutes: pitch.holdMinutes === null ? '' : String(pitch.holdMinutes),
-    cancellationWindowHours:
-      pitch.cancellationWindowHours === null ? '' : String(pitch.cancellationWindowHours),
-  });
-  const [instructions, setInstructions] = useState(pitch.paymentInstructions ?? '');
-  // '' = inherit the venue.
-  const [lateCancel, setLateCancel] = useState<DepositPolicy | ''>(pitch.lateCancelDeposit ?? '');
-  const [noShow, setNoShow] = useState<DepositPolicy | ''>(pitch.noShowDeposit ?? '');
-  const [conditionsText, setConditionsText] = useState(pitch.conditionsText ?? '');
-  const [errors, setErrors] = useState<Partial<Record<NumericKey, string>>>({});
+  // A `new` venue cannot ask for deposits: the override is cleared on save.
+  const takesDeposits = venueTakesDeposits(venue.trustLevel);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const { control, handleSubmit, setError } = useForm<PitchPolicyValues>({
+    resolver: zodResolver(pitchPolicySchema),
+    defaultValues: {
+      depositPercent: pitch.depositPercent === null ? '' : String(pitch.depositPercent),
+      depositFromMinutes: pitch.depositFromMinutes === null ? '' : String(pitch.depositFromMinutes),
+      holdMinutes: pitch.holdMinutes === null ? '' : String(pitch.holdMinutes),
+      cancellationWindowHours:
+        pitch.cancellationWindowHours === null ? '' : String(pitch.cancellationWindowHours),
+      paymentInstructions: pitch.paymentInstructions ?? '',
+      // '' = inherit the venue.
+      lateCancelDeposit: pitch.lateCancelDeposit ?? '',
+      noShowDeposit: pitch.noShowDeposit ?? '',
+      conditionsText: pitch.conditionsText ?? '',
+    },
+  });
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError(null);
-    setNotice(null);
-    const next: Partial<Record<NumericKey, string>> = {};
-    const parsed = {} as Record<NumericKey, number | null>;
-    for (const field of FIELDS) {
-      const result = parseOptionalInt(values[field.key], field.min, field.max);
-      if (result === 'invalid') next[field.key] = field.error;
-      else parsed[field.key] = result;
-    }
-    setErrors(next);
-    if (Object.keys(next).length > 0) {
-      setFormError('Revisa los campos marcados.');
-      return;
-    }
-    try {
-      await mutation.mutateAsync({
-        ...parsed,
-        paymentInstructions: instructions.trim() === '' ? null : instructions.trim(),
-        lateCancelDeposit: lateCancel === '' ? null : lateCancel,
-        noShowDeposit: noShow === '' ? null : noShow,
-        conditionsText: conditionsText.trim() === '' ? null : conditionsText.trim(),
-      });
-      setNotice(
-        `Guardaste las condiciones de ${pitch.name}. Los campos vacíos usan las del complejo.`,
-      );
-    } catch (caught) {
-      setFormError(describeError(caught, 'No se pudieron guardar las condiciones.'));
-    }
-  }
+  const onSubmit = handleSubmit(
+    async (values) => {
+      setFormError(null);
+      setNotice(null);
+      try {
+        await mutation.mutateAsync({
+          depositPercent: takesDeposits
+            ? (parseOptionalInt(values.depositPercent, 0, 100) as number | null)
+            : null,
+          depositFromMinutes: parseOptionalInt(values.depositFromMinutes, 0, 1440) as number | null,
+          holdMinutes: parseOptionalInt(values.holdMinutes, 5, 1440) as number | null,
+          cancellationWindowHours: parseOptionalInt(values.cancellationWindowHours, 0, 168) as
+            | number
+            | null,
+          paymentInstructions:
+            values.paymentInstructions.trim() === '' ? null : values.paymentInstructions.trim(),
+          lateCancelDeposit: values.lateCancelDeposit === '' ? null : values.lateCancelDeposit,
+          noShowDeposit: values.noShowDeposit === '' ? null : values.noShowDeposit,
+          conditionsText: values.conditionsText.trim() === '' ? null : values.conditionsText.trim(),
+        });
+        setNotice(t('pitchPolicy.saved', { pitch: pitch.name }));
+      } catch (caught) {
+        if (!applyServerFieldErrors(caught, setError, SERVER_FIELD_MAP)) {
+          setFormError(describeError(caught, t('pitchPolicy.saveFailed')));
+        }
+      }
+    },
+    () => {
+      setNotice(null);
+      setFormError(t('common.checkFields'));
+    },
+  );
 
   const inherited: Record<NumericKey, string> = {
     depositPercent: String(venue.depositPercent),
+    depositFromMinutes: String(venue.depositFromMinutes),
     holdMinutes: String(venue.holdMinutes),
     cancellationWindowHours: String(venue.cancellationWindowHours),
   };
@@ -145,89 +200,142 @@ export function PitchPolicyForm({
       noValidate
     >
       <h3 id="condiciones-cancha-title" className="m-0 font-arvo text-md text-text">
-        Condiciones de reserva de esta cancha
+        {t('pitchPolicy.title')}
       </h3>
-      <p className="m-0 text-sm leading-[18px] text-muted">
-        Deja un campo vacío para usar el valor del complejo. Las reservas ya hechas conservan sus
-        condiciones.
-      </p>
-      <div className="grid gap-sm md:grid-cols-3">
+      <p className="m-0 text-sm leading-[18px] text-muted">{t('pitchPolicy.intro')}</p>
+      <div className="grid gap-sm md:grid-cols-2">
         {FIELDS.map((field) => (
-          <HintedInput
+          <Controller
             key={field.key}
-            type="text"
-            name={field.name}
-            label={field.label}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder={inherited[field.key]}
-            errorMessage={errors[field.key] ?? null}
-            value={values[field.key]}
-            onChangeText={(value) => {
-              setValues((current) => ({ ...current, [field.key]: value }));
-              setNotice(null);
-            }}
-            hint={
-              values[field.key].trim() === ''
-                ? `Usa el del complejo: ${inherited[field.key]}.`
-                : 'Valor propio de esta cancha.'
-            }
+            control={control}
+            name={field.key}
+            render={({ field: input, fieldState }) => (
+              <HintedInput
+                type="text"
+                name={field.name}
+                label={t(field.labelKey)}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={inherited[field.key]}
+                disabled={field.key === 'depositPercent' && !takesDeposits}
+                errorMessage={
+                  fieldState.error?.message
+                    ? t(fieldState.error.message, { defaultValue: fieldState.error.message })
+                    : null
+                }
+                value={input.value}
+                onChangeText={(value) => {
+                  input.onChange(value);
+                  setNotice(null);
+                }}
+                onBlur={input.onBlur}
+                hint={
+                  field.key === 'depositPercent' && !takesDeposits
+                    ? t('settings.depositPercent.hintUnverified')
+                    : input.value.trim() === ''
+                      ? t('pitchPolicy.inheritedHint', { value: inherited[field.key] })
+                      : t('pitchPolicy.ownHint')
+                }
+              />
+            )}
           />
         ))}
       </div>
-      <HintedInput
-        type="text"
+      <Controller
+        control={control}
         name="paymentInstructions"
-        label="Instrucciones de pago"
-        autoComplete="off"
-        placeholder={venue.paymentInstructions ?? ''}
-        value={instructions}
-        onChangeText={(value) => {
-          setInstructions(value);
-          setNotice(null);
-        }}
-        hint={instructions.trim() === '' ? 'Usa las del complejo.' : 'Propias de esta cancha.'}
+        render={({ field, fieldState }) => (
+          <HintedInput
+            type="text"
+            name="paymentInstructions"
+            label={t('policyFields.paymentInstructions')}
+            autoComplete="off"
+            placeholder={venue.paymentInstructions ?? ''}
+            errorMessage={
+              fieldState.error?.message
+                ? t(fieldState.error.message, { defaultValue: fieldState.error.message })
+                : null
+            }
+            value={field.value}
+            onChangeText={(value) => {
+              field.onChange(value);
+              setNotice(null);
+            }}
+            onBlur={field.onBlur}
+            hint={
+              field.value.trim() === ''
+                ? t('pitchPolicy.inheritedHintPlural')
+                : t('pitchPolicy.ownHintPlural')
+            }
+          />
+        )}
       />
       <div className="grid gap-sm md:grid-cols-2">
-        <SelectField
-          label="Cancelación tardía: anticipo"
+        <Controller
+          control={control}
           name="lateCancelDeposit"
-          value={lateCancel}
-          onChangeValue={(value) => setLateCancel(value === '' ? '' : asDepositPolicy(value))}
-          options={[
-            {
-              value: '',
-              label: `Igual al complejo (${DEPOSIT_POLICY_LABEL[venue.lateCancelDeposit]})`,
-            },
-            ...DEPOSIT_POLICY_OPTIONS,
-          ]}
+          render={({ field }) => (
+            <SelectField
+              label={t('policyFields.lateCancelDeposit')}
+              name="lateCancelDeposit"
+              value={field.value}
+              onChangeValue={(value) => field.onChange(value === '' ? '' : asDepositPolicy(value))}
+              options={[
+                {
+                  value: '',
+                  label: t('pitchPolicy.sameAsVenue', {
+                    policy: t(POLICY_LABEL_KEY[venue.lateCancelDeposit]),
+                  }),
+                },
+                ...policyOptions,
+              ]}
+            />
+          )}
         />
-        <SelectField
-          label="No asistencia: anticipo"
+        <Controller
+          control={control}
           name="noShowDeposit"
-          value={noShow}
-          onChangeValue={(value) => setNoShow(value === '' ? '' : asDepositPolicy(value))}
-          options={[
-            {
-              value: '',
-              label: `Igual al complejo (${DEPOSIT_POLICY_LABEL[venue.noShowDeposit]})`,
-            },
-            ...DEPOSIT_POLICY_OPTIONS,
-          ]}
+          render={({ field }) => (
+            <SelectField
+              label={t('policyFields.noShowDeposit')}
+              name="noShowDeposit"
+              value={field.value}
+              onChangeValue={(value) => field.onChange(value === '' ? '' : asDepositPolicy(value))}
+              options={[
+                {
+                  value: '',
+                  label: t('pitchPolicy.sameAsVenue', {
+                    policy: t(POLICY_LABEL_KEY[venue.noShowDeposit]),
+                  }),
+                },
+                ...policyOptions,
+              ]}
+            />
+          )}
         />
       </div>
-      <TextAreaField
-        label="Condiciones adicionales"
+      <Controller
+        control={control}
         name="conditionsText"
-        value={conditionsText}
-        onChangeValue={setConditionsText}
-        maxLength={1000}
-        placeholder={venue.conditionsText ?? ''}
-        hint={conditionsText.trim() === '' ? 'Usa las del complejo.' : 'Propias de esta cancha.'}
+        render={({ field }) => (
+          <TextAreaField
+            label={t('policyFields.conditionsText')}
+            name="conditionsText"
+            value={field.value}
+            onChangeValue={field.onChange}
+            maxLength={1000}
+            placeholder={venue.conditionsText ?? ''}
+            hint={
+              field.value.trim() === ''
+                ? t('pitchPolicy.inheritedHintPlural')
+                : t('pitchPolicy.ownHintPlural')
+            }
+          />
+        )}
       />
       <div>
         <AppButton type="submit" fullWidth={false} disabled={mutation.isPending}>
-          {mutation.isPending ? 'Guardando…' : 'Guardar condiciones'}
+          {mutation.isPending ? t('common.saving') : t('pitchPolicy.save')}
         </AppButton>
       </div>
       {formError ? <InlineError message={formError} /> : null}

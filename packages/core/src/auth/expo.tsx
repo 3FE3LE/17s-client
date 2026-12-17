@@ -2,17 +2,19 @@ import { ClerkProvider } from '@clerk/clerk-expo';
 import * as SecureStore from 'expo-secure-store';
 import type { ReactNode } from 'react';
 
+import { resolveExpoPublishableKey } from './expo-key';
+
 const tokenCache = {
   getToken: async (key: string) => SecureStore.getItemAsync(key),
   saveToken: async (key: string, value: string) => SecureStore.setItemAsync(key, value),
 };
 
 export function ExpoAuthProvider({ children }: { children: ReactNode }) {
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
-    ?.env;
-  const publishableKey =
-    env?.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ??
-    (env?.CI === 'true' ? ['pk', 'test', 'ZmFrZS5jbGVyay5hY2NvdW50cy5kZXYk'].join('_') : undefined);
+  // Static `process.env.EXPO_PUBLIC_*` access is required: Metro inlines only this form.
+  const publishableKey = resolveExpoPublishableKey(
+    process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    process.env.CI,
+  );
   if (!publishableKey) {
     throw new Error('Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY');
   }

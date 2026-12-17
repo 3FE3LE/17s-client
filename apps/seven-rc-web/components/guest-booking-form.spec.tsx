@@ -19,6 +19,7 @@ const PROPS: GuestBookingFormProps = {
   depositPercent: 0,
   depositLabel: '$0',
   holdMinutes: 30,
+  cancelWindowPassed: false,
   policyVersion: 2,
   policy: {
     cancellationWindowHours: 24,
@@ -60,7 +61,7 @@ describe('GuestBookingForm', () => {
     expect((container.querySelector('input[name="startAt"]') as HTMLInputElement).value).toBe(
       PROPS.startAt,
     );
-    expect((container.querySelector('input[name="fecha"]') as HTMLInputElement).value).toBe(
+    expect((container.querySelector('input[name="date"]') as HTMLInputElement).value).toBe(
       PROPS.date,
     );
     expect((container.querySelector('input[name="policyVersion"]') as HTMLInputElement).value).toBe(
@@ -90,13 +91,25 @@ describe('GuestBookingForm', () => {
     });
     const user = userEvent.setup();
     render(<GuestBookingForm {...PROPS} />);
-    await user.type(screen.getByLabelText('Tu nombre'), 'A');
+    await user.type(screen.getByLabelText('Tu nombre'), 'Ana');
+    await user.type(screen.getByLabelText('Tu teléfono o WhatsApp'), '3001234567');
     await user.click(screen.getByRole('button', { name: 'Reservar' }));
 
     expect(await screen.findByText('Revisa los campos marcados.')).toBeTruthy();
     expect(screen.getByText('Escribe tu nombre.')).toBeTruthy();
     expect(screen.getByText('Número inválido.')).toBeTruthy();
-    expect(screen.getByLabelText<HTMLInputElement>('Tu nombre').value).toBe('A');
+    expect(screen.getByLabelText<HTMLInputElement>('Tu nombre').value).toBe('Ana');
+  });
+
+  it('blocks an empty submit with inline errors and never calls the server', async () => {
+    const user = userEvent.setup();
+    render(<GuestBookingForm {...PROPS} />);
+    await user.type(screen.getByLabelText('Tu nombre'), 'A');
+    await user.click(screen.getByRole('button', { name: 'Reservar' }));
+
+    expect(await screen.findByText('Escribe tu nombre.')).toBeTruthy();
+    expect(screen.getByText(/Escribe el número con indicativo/)).toBeTruthy();
+    expect(reserveAction).not.toHaveBeenCalled();
   });
 
   it('shows the booked conditions before the player confirms', () => {
@@ -106,5 +119,18 @@ describe('GuestBookingForm', () => {
     expect(text).toContain('hasta 24 horas antes del turno');
     expect(text).toContain('Si cancelas tarde: el complejo conserva el anticipo.');
     expect(text).toContain('Llegar 10 min antes.');
+  });
+
+  it('warns before booking when online cancellation already closed', () => {
+    render(<GuestBookingForm {...PROPS} cancelWindowPassed />);
+    expect(screen.getByText(/ya pasó el plazo para cancelar en línea/)).toBeTruthy();
+    expect(screen.queryByText(/Puedes cancelar en línea hasta/)).toBeNull();
+  });
+
+  it('shows the phone example as a hint, not as a value', () => {
+    render(<GuestBookingForm {...PROPS} />);
+    const phone = screen.getByLabelText<HTMLInputElement>('Tu teléfono o WhatsApp');
+    expect(phone.placeholder).toBe('');
+    expect(screen.getByText(/Ej\.: 300 123 4567/)).toBeTruthy();
   });
 });

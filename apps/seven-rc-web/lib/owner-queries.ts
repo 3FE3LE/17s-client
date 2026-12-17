@@ -32,7 +32,26 @@ import {
   useSevenRcConfigurePitchPricingMutation,
   useSevenRcConfirmVenueReservationMutation,
   useSevenRcConfigurePitchSlotsMutation,
+  useSevenRcSetPitchActiveMutation,
   useSevenRcCustomerHistoryQuery,
+  useSevenRcPhoneFlagsQuery,
+  useSevenRcBlockedPhonesQuery,
+  useSevenRcBlockPhoneMutation,
+  useSevenRcUnblockPhoneMutation,
+  useSevenRcVenuePayeesQuery,
+  useSevenRcScheduleVenuePayeeMutation,
+  useSevenRcCancelVenuePayeeChangeMutation,
+  useSevenRcMyIdentityQuery,
+  useSevenRcRequestIdentityMutation,
+  useSevenRcCancelIdentityMutation,
+  type MyIdentity,
+  type IdentityRejectionReason,
+  type RequestIdentityInput,
+  type PayeeMethod,
+  type SchedulePayeeInput,
+  type VenuePayee,
+  type VenuePayees,
+  useSevenRcCheckInMutation,
   useSevenRcMarkNoShowMutation,
   useSevenRcOwnerCancelReservationMutation,
   useSevenRcRecordReservationPaymentMutation,
@@ -43,6 +62,7 @@ import {
   useSevenRcPitchBlocksQuery,
   useSevenRcCreateVenuePitchMutation,
   useSevenRcOwnerVenuePitchesQuery,
+  useSevenRcOwnerVenueBlocksQuery,
   useSevenRcOwnerVenueReportQuery,
   useSevenRcOwnerVenueReservationsQuery,
   useSevenRcIntegrationsQuery,
@@ -52,7 +72,8 @@ import {
 import { useMemo } from 'react';
 import { useAccessToken } from '@/lib/use-access-token';
 
-function useOwnerApi() {
+/** Raw owner API client (BFF `/api`), for flows that chain several calls. */
+export function useOwnerApi() {
   const getAccessToken = useAccessToken();
   return useMemo(
     () => createSevenRcOwnerApi({ apiBaseUrls: ['/api'], getAccessToken }),
@@ -90,6 +111,11 @@ export function useConfigurePitchSlotsMutation(pitchId: string, venueId?: string
   return useSevenRcConfigurePitchSlotsMutation(api, pitchId, venueId);
 }
 
+export function useSetPitchActiveMutation(pitchId: string, venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcSetPitchActiveMutation(api, pitchId, venueId);
+}
+
 export function useOwnerVenueReservationsQuery(
   venueId: string | null,
   dateFrom: string,
@@ -98,6 +124,16 @@ export function useOwnerVenueReservationsQuery(
 ) {
   const api = useOwnerApi();
   return useSevenRcOwnerVenueReservationsQuery(api, venueId, dateFrom, dateTo, options);
+}
+
+export function useOwnerVenueBlocksQuery(
+  venueId: string | null,
+  dateFrom: string,
+  dateTo: string,
+  options?: SevenRcRefreshOptions<PitchBlock[]>,
+) {
+  const api = useOwnerApi();
+  return useSevenRcOwnerVenueBlocksQuery(api, venueId, dateFrom, dateTo, options);
 }
 
 export function useOwnerVenueReportQuery(venueId: string | null, dateFrom: string, dateTo: string) {
@@ -150,6 +186,11 @@ export function useCancelReservationSeriesMutation(venueId?: string | null) {
   return useSevenRcCancelReservationSeriesMutation(api, venueId);
 }
 
+export function useCheckInMutation(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcCheckInMutation(api, venueId);
+}
+
 export function useMarkNoShowMutation(venueId?: string | null) {
   const api = useOwnerApi();
   return useSevenRcMarkNoShowMutation(api, venueId);
@@ -158,6 +199,53 @@ export function useMarkNoShowMutation(venueId?: string | null) {
 export function useCustomerHistoryQuery(venueId?: string | null, phone?: string | null) {
   const api = useOwnerApi();
   return useSevenRcCustomerHistoryQuery(api, venueId, phone);
+}
+
+export function usePhoneFlagsQuery(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcPhoneFlagsQuery(api, venueId);
+}
+
+export function useBlockedPhonesQuery(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcBlockedPhonesQuery(api, venueId);
+}
+
+export function useBlockPhoneMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcBlockPhoneMutation(api, venueId);
+}
+
+export function useUnblockPhoneMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcUnblockPhoneMutation(api, venueId);
+}
+
+export function useVenuePayeesQuery(venueId?: string | null) {
+  const api = useOwnerApi();
+  return useSevenRcVenuePayeesQuery(api, venueId);
+}
+
+export function useScheduleVenuePayeeMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcScheduleVenuePayeeMutation(api, venueId);
+}
+
+export function useCancelVenuePayeeChangeMutation(venueId: string) {
+  const api = useOwnerApi();
+  return useSevenRcCancelVenuePayeeChangeMutation(api, venueId);
+}
+
+export function useMyIdentityQuery() {
+  return useSevenRcMyIdentityQuery(useOwnerApi());
+}
+
+export function useRequestIdentityMutation() {
+  return useSevenRcRequestIdentityMutation(useOwnerApi());
+}
+
+export function useCancelIdentityMutation() {
+  return useSevenRcCancelIdentityMutation(useOwnerApi());
 }
 
 export function useCompleteReservationMutation(venueId?: string | null) {
@@ -186,6 +274,13 @@ export function useDeletePitchBlockMutation(pitchId: string) {
 }
 
 export type {
+  IdentityRejectionReason,
+  MyIdentity,
+  PayeeMethod,
+  RequestIdentityInput,
+  SchedulePayeeInput,
+  VenuePayee,
+  VenuePayees,
   CancelReservationSeriesResult,
   CreateRecurringReservationInput,
   RecurringReservationResult,

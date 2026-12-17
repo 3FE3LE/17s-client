@@ -58,7 +58,6 @@ export { useExpoAuthRedirect } from './hooks/useExpoAuthRedirect';
 export type { UseExpoAuthRedirectOptions } from './hooks/useExpoAuthRedirect';
 export { usePulseAnimation } from './hooks/usePulseAnimation';
 export { useReplaceOnceReady, type UseReplaceOnceReadyOptions } from './hooks/useReplaceOnceReady';
-export { useRouteRoleSplash, type UseRouteRoleSplashOptions } from './hooks/useRouteRoleSplash';
 export { useStoredState, type UseStoredStateOptions } from './hooks/useStoredState';
 export {
   useSwipeTransition,
