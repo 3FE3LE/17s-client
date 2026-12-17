@@ -78,7 +78,16 @@ export function ArrowDownIcon(props: SVGProps<SVGSVGElement>) {
 export const textLinkClass =
   'inline-flex min-h-11 items-center px-[var(--spacing-sm)] font-bold text-text underline underline-offset-4';
 
-export function StatusBadge({ status, label }: { status: ProductStatus; label: string }) {
+export function StatusBadge({
+  status,
+  label,
+  upNext = false,
+}: {
+  status: ProductStatus;
+  label: string;
+  /** The next product to build: outlined in its accent, unlike the muted "coming soon". */
+  upNext?: boolean | undefined;
+}) {
   const tone: Record<ProductStatus, string> = {
     live: 'border-product bg-product text-on-product',
     beta: 'border-product bg-surface text-product',
@@ -87,7 +96,7 @@ export function StatusBadge({ status, label }: { status: ProductStatus; label: s
 
   return (
     <span
-      className={`inline-flex w-fit items-center self-start rounded-full border px-2.5 py-0.5 text-sm font-bold leading-[18px] ${tone[status]}`}
+      className={`inline-flex w-fit items-center self-start rounded-full border px-2.5 py-0.5 text-sm font-bold leading-[18px] ${upNext ? tone.beta : tone[status]}`}
     >
       {label}
     </span>

@@ -10,7 +10,7 @@ import {
   productButtonClass,
   sectionHeadingClass,
 } from '../../components/landing-ui';
-import { FifteenReviewMock, SevenSlotMock } from '../../components/product-mocks';
+import { SevenSlotMock } from '../../components/product-mocks';
 import { SiteHeader } from '../../components/site-header';
 import { getT, tList, type LandingT } from '../../i18n';
 import { localePath } from '../../lib/locale-path';
@@ -30,17 +30,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 const availableCount = products.filter(hasApp).length;
 const upcomingCount = productCount - availableCount;
 
-/*
- * Hero visual: the two open products, shown as their own sample screens.
- * On mobile only the Fifteen screen shows, after the CTAs and at a smaller size.
- */
+/* Hero visual: the open product, Seven, as its own sample screen. */
 function HeroProducts({ t }: { t: LandingT }) {
   return (
-    <div className="relative mx-auto grid w-full max-w-[400px] gap-[var(--spacing-md)] lg:mx-0 lg:max-w-none">
-      <div data-product="fifteen">
-        <FifteenReviewMock t={t} compact caption={t('mocks.heroFifteen')} />
-      </div>
-      <div data-product="seven" className="hidden lg:ml-[var(--spacing-xl)] lg:block">
+    <div className="relative mx-auto grid w-full max-w-[400px] gap-[var(--spacing-md)] lg:mx-0">
+      <div data-product="seven">
         <SevenSlotMock t={t} compact caption={t('mocks.heroSeven')} />
       </div>
     </div>
@@ -60,7 +54,11 @@ function ProductCard({ product, locale, t }: { product: Product; locale: Locale;
     >
       <div className="flex items-start justify-between gap-[var(--spacing-md)]">
         <div className="min-w-0">
-          <StatusBadge status={product.status} label={t(`status.${product.status}`)} />
+          <StatusBadge
+            status={product.status}
+            upNext={product.upNext}
+            label={product.upNext ? t('status.next') : t(`status.${product.status}`)}
+          />
           <h3
             className={`m-0 mt-[var(--spacing-md)] max-w-[14ch] text-balance font-arvo font-bold leading-[1.12] text-text ${
               featured ? 'text-[clamp(26px,3vw,34px)]' : 'text-lg'
