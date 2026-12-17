@@ -53,6 +53,19 @@ describe('SearchPage', () => {
     expect(html).toContain('value="laureles"');
   });
 
+  it('says Seven is starting when nothing is published, with the way in for owners', async () => {
+    fetchMock.mockResolvedValue([]);
+
+    const html = await render();
+
+    expect(html).toContain('Seven está empezando');
+    expect(html).toContain('Cuéntale al administrador');
+    expect(html).toContain('href="/start"');
+    // A search box and "0 complejos" would lead nowhere.
+    expect(html).not.toContain('role="search"');
+    expect(html).not.toContain('0 complejos');
+  });
+
   it('explains an empty search and offers the full list', async () => {
     fetchMock.mockResolvedValue([]);
 

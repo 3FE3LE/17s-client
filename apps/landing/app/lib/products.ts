@@ -1,4 +1,4 @@
-import { siteOrigin, type SiteEnv, type SiteKey } from '@17suit/core/site-origins';
+import { isProductionEnv, siteOrigin, type SiteEnv, type SiteKey } from '@17suit/core/site-origins';
 
 /**
  * Single source of truth for the landing product catalog.
@@ -32,6 +32,13 @@ export interface Product {
   privacyAnchor?: string;
   /** Key in `SITE_ORIGINS` (`@17suit/core/site-origins`); only for products with an app. */
   siteKey?: SiteKey;
+  /**
+   * `false` while the web app has no production deployment: production shows no
+   * "Try in the app" link (it led to a host that does not resolve), only the details
+   * page. Development and previews still link to it; so does an explicit
+   * `NEXT_PUBLIC_SITE_ORIGIN_*` override.
+   */
+  inProduction?: boolean;
 }
 
 export const products: readonly Product[] = [
@@ -44,6 +51,8 @@ export const products: readonly Product[] = [
     status: 'live',
     privacyAnchor: 'gmail-access',
     siteKey: 'fifteen-ac',
+    // No production deployment yet: fifteen-ac.17suit.com does not resolve.
+    inProduction: false,
   },
   {
     slug: 'seven-reservations-club',
@@ -125,9 +134,13 @@ export function hasApp(product: Product): boolean {
  * canonical `https://<host>/` in production, localhost elsewhere. No
  * per-project env var, so a link can never point to a `*.vercel.app` host.
  */
-export function getProductAppUrl(product: Product): string | null {
+export function getProductAppUrl(product: Product, env: SiteEnv = siteEnv()): string | null {
   if (!hasApp(product) || !product.siteKey) return null;
-  return `${siteOrigin(product.siteKey, siteEnv())}/`;
+  const overridden = Boolean(
+    env[`NEXT_PUBLIC_SITE_ORIGIN_${product.siteKey.toUpperCase().replace(/-/g, '_')}`]?.trim(),
+  );
+  if (product.inProduction === false && isProductionEnv(env) && !overridden) return null;
+  return `${siteOrigin(product.siteKey, env)}/`;
 }
 
 // NEXT_PUBLIC_* values must be referenced literally to be inlined at build time.

@@ -174,6 +174,13 @@ export const play: CatalogShape<typeof en> = {
     open: 'Ver horarios',
     ownerPrompt: '¿Tienes un complejo?',
     ownerLink: 'Publícalo gratis',
+    launching: {
+      title: 'Seven está empezando',
+      body: 'Todavía no hay complejos publicados: estamos sumando los primeros.',
+      players:
+        '¿Juegas siempre en el mismo complejo? Cuéntale al administrador: puede publicarlo gratis y recibir tus reservas aquí.',
+      owners: 'Publica tu complejo gratis',
+    },
   },
   venuePage: {
     notFound: 'Complejo no encontrado | Seven Reservations Club',
