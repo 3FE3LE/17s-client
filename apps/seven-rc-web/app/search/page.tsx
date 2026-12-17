@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { buttonRecipe, cx } from '@17suit/ui';
+import { AppBadge, buttonRecipe, cx } from '@17suit/ui';
 import { getServerT } from '@/lib/i18n-server';
 import { fetchPublicVenues } from '@/lib/public-venue-api';
 import { formatMoneyMinor, sportLabel } from '@/lib/seven-rc-format';
@@ -93,48 +93,60 @@ export default async function SearchPage({ searchParams }: PageProps) {
             ) : null}
           </div>
         ) : (
-          <ul className="m-0 grid list-none gap-sm p-0 sm:grid-cols-2">
-            {venues.map((venue) => (
-              <li key={venue.slug}>
-                <article className="grid h-full gap-sm rounded-[var(--radius-lg)] border border-border-default bg-surface-panel p-md">
-                  <div className="grid gap-[2px]">
-                    <h3 className="m-0 font-arvo text-lg leading-[1.25] text-text">{venue.name}</h3>
-                    {venue.address ? (
-                      <p className="m-0 text-sm leading-[18px] text-muted">{venue.address}</p>
-                    ) : null}
-                  </div>
-                  <p className="m-0 text-sm leading-[18px] text-text">
-                    {[
-                      ...venue.sportTypes.map((sport) => sportLabel(sport, t)),
-                      t('search.courts', { count: venue.pitchCount }),
-                    ].join(' · ')}
-                  </p>
-                  {venue.fromPriceMinor ? (
-                    <p className="m-0 text-md font-bold text-text">
-                      {t('search.from', {
-                        amount: formatMoneyMinor(venue.fromPriceMinor, venue.currency, locale),
-                      })}
+          <>
+            {venues.some((venue) => venue.isDemo) ? (
+              <p className="m-0 max-w-[var(--container-measure)] text-md leading-[1.5] text-muted">
+                {t('search.demoNote')}
+              </p>
+            ) : null}
+            <ul className="m-0 grid list-none gap-sm p-0 sm:grid-cols-2">
+              {venues.map((venue) => (
+                <li key={venue.slug}>
+                  <article className="grid h-full gap-sm rounded-[var(--radius-lg)] border border-border-default bg-surface-panel p-md">
+                    <div className="grid gap-[2px]">
+                      <h3 className="m-0 flex flex-wrap items-center gap-xs font-arvo text-lg leading-[1.25] text-text">
+                        {venue.name}
+                        {venue.isDemo ? (
+                          <AppBadge variant="neutral">{t('search.demoBadge')}</AppBadge>
+                        ) : null}
+                      </h3>
+                      {venue.address ? (
+                        <p className="m-0 text-sm leading-[18px] text-muted">{venue.address}</p>
+                      ) : null}
+                    </div>
+                    <p className="m-0 text-sm leading-[18px] text-text">
+                      {[
+                        ...venue.sportTypes.map((sport) => sportLabel(sport, t)),
+                        t('search.courts', { count: venue.pitchCount }),
+                      ].join(' · ')}
                     </p>
-                  ) : null}
-                  <Link
-                    href={`/c/${encodeURIComponent(venue.slug)}`}
-                    className={cx(
-                      buttonRecipe({
-                        intent: 'secondary',
-                        size: 'md',
-                        platform: 'web',
-                        fullWidth: true,
-                      }),
-                      'mt-auto',
-                    )}
-                  >
-                    {t('search.open')}
-                    <span className="sr-only">: {venue.name}</span>
-                  </Link>
-                </article>
-              </li>
-            ))}
-          </ul>
+                    {venue.fromPriceMinor ? (
+                      <p className="m-0 text-md font-bold text-text">
+                        {t('search.from', {
+                          amount: formatMoneyMinor(venue.fromPriceMinor, venue.currency, locale),
+                        })}
+                      </p>
+                    ) : null}
+                    <Link
+                      href={`/c/${encodeURIComponent(venue.slug)}`}
+                      className={cx(
+                        buttonRecipe({
+                          intent: 'secondary',
+                          size: 'md',
+                          platform: 'web',
+                          fullWidth: true,
+                        }),
+                        'mt-auto',
+                      )}
+                    >
+                      {t('search.open')}
+                      <span className="sr-only">: {venue.name}</span>
+                    </Link>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 

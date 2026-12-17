@@ -37,6 +37,7 @@ describe('SearchPage', () => {
         currency: 'COP',
         sportTypes: ['futbol-5'],
         pitchCount: 2,
+        isDemo: false,
         fromPriceMinor: 12_000_000,
       },
     ]);
@@ -64,6 +65,28 @@ describe('SearchPage', () => {
     // A search box and "0 complejos" would lead nowhere.
     expect(html).not.toContain('role="search"');
     expect(html).not.toContain('0 complejos');
+  });
+
+  it('labels the demo venue and says why it is there', async () => {
+    fetchMock.mockResolvedValue([
+      {
+        slug: 'demo-17suit',
+        name: 'Complejo Demo 17Suit',
+        address: 'Medellín',
+        currency: 'COP',
+        sportTypes: ['futbol-5', 'padel'],
+        pitchCount: 8,
+        isDemo: true,
+        fromPriceMinor: 5_000_000,
+      },
+    ]);
+
+    const html = await render();
+
+    expect(html).toContain('Complejo Demo 17Suit');
+    expect(html).toContain('>Demo<');
+    expect(html).toContain('uno de demostración para probar cómo se reserva');
+    expect(html).toContain('href="/c/demo-17suit"');
   });
 
   it('explains an empty search and offers the full list', async () => {

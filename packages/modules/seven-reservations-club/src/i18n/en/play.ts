@@ -172,6 +172,9 @@ export const play = {
     open: 'See schedule',
     ownerPrompt: 'Own a venue?',
     ownerLink: 'Publish it for free',
+    demoBadge: 'Demo',
+    demoNote:
+      'Seven is just starting: while the first venues are published, here is a demo venue to try how booking works.',
     launching: {
       title: 'Seven is just starting',
       body: 'No venues are published yet: we are adding the first ones.',
@@ -187,6 +190,9 @@ export const play = {
     contact: 'Contact:',
     trustNew: 'New on 7RC',
     trustNewHint: 'This venue has not been verified yet. Book here and pay at the venue.',
+    demoBadge: 'Demo',
+    demoHint:
+      "17Suit's demo venue: you can book to try it out. Nobody runs it, do not pay anything, and bookings are wiped every night.",
     trustVerified: 'Verified owner',
     trustVerifiedHint:
       '17Suit confirmed the owner’s identity and that the payment account is in their name.',

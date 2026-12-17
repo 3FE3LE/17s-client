@@ -103,6 +103,24 @@ describe('public venue page /c/[slug]', () => {
     expect(html).toContain('Este complejo aún no está verificado');
   });
 
+  it('tells players the demo venue is a demo: book to try, pay nothing', async () => {
+    vi.mocked(fetchPublicVenue).mockResolvedValue({
+      ...venue,
+      trustLevel: 'verified',
+      isDemo: true,
+    } as never);
+    const html = renderToStaticMarkup(
+      await PublicVenuePage({
+        params: Promise.resolve({ slug: 'demo-17suit' }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(html).toContain('Complejo de demostración de 17Suit');
+    expect(html).toContain('no pagues nada');
+    // The demo label replaces the verified badge.
+    expect(html).not.toContain('Dueño verificado');
+  });
+
   it('falls back to today for an invalid date instead of failing', async () => {
     await PublicVenuePage({
       params: Promise.resolve({ slug: 'cancha-la-70' }),

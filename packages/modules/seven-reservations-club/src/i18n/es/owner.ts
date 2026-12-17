@@ -2,6 +2,28 @@ import type { CatalogShape } from '@17suit/i18n';
 import type { owner as en } from '../en/owner';
 
 export const owner: CatalogShape<typeof en> = {
+  demo: {
+    title: 'Panel de ejemplo',
+    subtitle: 'Así se ve Seven cuando tu complejo recibe reservas',
+    loading: 'Cargando el panel de ejemplo…',
+    loadError: 'No pudimos cargar el panel de ejemplo.',
+    badge: 'Ejemplo · datos ficticios',
+    body: 'Es el complejo de demostración de 17Suit. Mira la agenda de la semana y la página que ven los jugadores; aquí no se puede cambiar nada. Cuando crees tu complejo con sus canchas, verás tu propio panel.',
+    create: 'Crear mi complejo',
+    publicPage: 'Ver la página de reservas',
+    agenda: 'Agenda',
+    dayPicker: 'Día de la agenda',
+    today: 'Hoy',
+    summary_one: '{{count}} reserva · {{amount}}',
+    summary_other: '{{count}} reservas · {{amount}}',
+    price: '{{amount}} por turno',
+    free: 'Sin reservas este día.',
+    visitor: 'Reserva en línea',
+    prompt: '¿Quieres ver cómo se verá?',
+    link: 'Mira un panel de ejemplo',
+    gone: 'Ya tienes canchas, así que el ejemplo ya no aplica.',
+    goToPanel: 'Ir a mi panel',
+  },
   customers: {
     title: 'Clientes',
     loadingAccount: 'Cargando tu cuenta…',

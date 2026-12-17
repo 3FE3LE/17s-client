@@ -23,6 +23,7 @@ import type {
   CreateReservationInput,
   CreateVenueInput,
   IntegrationStatus,
+  OwnerDemo,
   OwnerVenue,
   Pitch,
   PitchAvailability,
@@ -41,6 +42,7 @@ import type {
   VenueReservation,
   VenueSettings,
 } from '../sdk/seven-rc-api';
+import { SevenRcApiError } from '../sdk/seven-rc-api';
 
 /**
  * Opt-in freshness overrides a surface can pass to list queries (e.g. web polling
@@ -57,6 +59,7 @@ export type SevenRcRefreshOptions<TData> = Partial<
 export const sevenRcQueryKeys = {
   integrations: ['seven-rc', 'integrations'] as const,
   ownerVenues: ['seven-rc', 'owner', 'venues'] as const,
+  ownerDemo: ['seven-rc', 'owner', 'demo'] as const,
   ownerVenuePitches: (venueId: string) =>
     ['seven-rc', 'owner', 'venues', venueId, 'pitches'] as const,
   ownerVenueReservationsBase: (venueId: string) =>
@@ -103,6 +106,22 @@ export function useSevenRcOwnerVenuesQuery(api: SevenRcOwnerApi) {
     gcTime: 30 * 60 * 1000,
     refetchOnMount: false,
     refetchOnReconnect: false,
+  });
+}
+
+/** Sample panel; `null` when the owner already has pitches (404) so callers can redirect. */
+export function useSevenRcOwnerDemoQuery(api: SevenRcOwnerApi) {
+  return useQuery<OwnerDemo | null>({
+    queryKey: sevenRcQueryKeys.ownerDemo,
+    queryFn: async () => {
+      try {
+        return await api.getOwnerDemo();
+      } catch (error) {
+        if (error instanceof SevenRcApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    staleTime: 60 * 1000,
   });
 }
 
