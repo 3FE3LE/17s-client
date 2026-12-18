@@ -228,7 +228,11 @@ export default async function ProductLandingPage({ params }: PageProps) {
               >
                 {product.numeral}
               </span>
-              <StatusBadge status={product.status} label={t(`status.${product.status}`)} />
+              <StatusBadge
+                status={product.status}
+                upNext={product.upNext}
+                label={product.upNext ? t('status.next') : t(`status.${product.status}`)}
+              />
             </div>
             <h1
               id="product-title"

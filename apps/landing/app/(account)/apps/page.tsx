@@ -58,7 +58,11 @@ export default async function AppsPage() {
                 >
                   <div className="flex items-start justify-between gap-[var(--spacing-md)]">
                     <div className="min-w-0">
-                      <StatusBadge status={product.status} label={t(`status.${product.status}`)} />
+                      <StatusBadge
+                        status={product.status}
+                        upNext={product.upNext}
+                        label={product.upNext ? t('status.next') : t(`status.${product.status}`)}
+                      />
                       <h2 className="m-0 mt-[var(--spacing-sm)] font-arvo text-[clamp(22px,2.4vw,28px)] font-bold leading-[1.15] text-text">
                         {product.name}
                       </h2>
