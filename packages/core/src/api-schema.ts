@@ -275,6 +275,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/7rc/owner/demo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sample owner panel
+     * @description The 17Suit demo venue, read-only, for an owner who has no venue with pitches yet. Visitor bookings carry no name.
+     */
+    get: operations['SevenReservationsClubController_getOwnerDemo'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/7rc/owner/venues': {
     parameters: {
       query?: never;
@@ -2288,6 +2308,52 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
+    OwnerDemoVenueDto: {
+      name: string;
+      slug: string;
+      address?: string | null;
+      /** @example America/Bogota */
+      timezone: string;
+      /** @example COP */
+      currency: string;
+    };
+    OwnerDemoPitchDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      sportType: string;
+      capacity: number;
+      slotDurationMinutes: number;
+      /** @description Minor units */
+      basePriceMinor: number;
+    };
+    OwnerDemoReservationDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      pitchId: string;
+      /** Format: date-time */
+      startAt: string;
+      /** Format: date-time */
+      endAt: string;
+      /** @enum {string} */
+      status: 'confirmed' | 'completed';
+      /** @description Fictional customer of a sample booking; null for bookings made by visitors */
+      customerName?: string | null;
+      /** @description Minor units */
+      priceMinor: number;
+    };
+    OwnerDemoResponseDto: {
+      venue: components['schemas']['OwnerDemoVenueDto'];
+      /**
+       * @description Venue-local date
+       * @example 2026-12-17
+       */
+      today: string;
+      pitches: components['schemas']['OwnerDemoPitchDto'][];
+      /** @description Confirmed and completed bookings from today for 7 days */
+      reservations: components['schemas']['OwnerDemoReservationDto'][];
+    };
     VenueCountsResponseDto: {
       pitches: number;
       reservations: number;
@@ -3319,6 +3385,8 @@ export interface components {
       sportTypes: string[];
       /** @description Active pitches */
       pitchCount: number;
+      /** @description 17Suit demo venue, listed only while no real venue is: bookings are wiped nightly */
+      isDemo: boolean;
       /** @description Lowest base price per slot (minor units) among priced pitches */
       fromPriceMinor?: number | null;
     };
@@ -3353,6 +3421,8 @@ export interface components {
       /** Format: uuid */
       id: string;
       slug: string;
+      /** @description 17Suit demo venue: show it as a demo, nobody runs it */
+      isDemo: boolean;
       name: string;
       address?: string | null;
       addressParts?: components['schemas']['CoAddressDto'] | null;
@@ -4247,6 +4317,43 @@ export interface operations {
       };
       /** @description Requires authentication; venue ownership is checked per venue */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+    };
+  };
+  SevenReservationsClubController_getOwnerDemo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnerDemoResponseDto'];
+        };
+      };
+      /** @description Missing or invalid bearer token */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponseDto'];
+        };
+      };
+      /** @description The caller already has pitches, or the demo is off */
+      404: {
         headers: {
           [name: string]: unknown;
         };

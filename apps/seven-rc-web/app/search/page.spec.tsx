@@ -37,6 +37,7 @@ describe('SearchPage', () => {
         currency: 'COP',
         sportTypes: ['futbol-5'],
         pitchCount: 2,
+        isDemo: false,
         fromPriceMinor: 12_000_000,
       },
     ]);
@@ -51,6 +52,41 @@ describe('SearchPage', () => {
     expect(html).toMatch(/Desde \$\s?120\.000 por turno/);
     expect(html).toContain('href="/c/cancha-la-70"');
     expect(html).toContain('value="laureles"');
+  });
+
+  it('says Seven is starting when nothing is published, with the way in for owners', async () => {
+    fetchMock.mockResolvedValue([]);
+
+    const html = await render();
+
+    expect(html).toContain('Seven está empezando');
+    expect(html).toContain('Cuéntale al administrador');
+    expect(html).toContain('href="/start"');
+    // A search box and "0 complejos" would lead nowhere.
+    expect(html).not.toContain('role="search"');
+    expect(html).not.toContain('0 complejos');
+  });
+
+  it('labels the demo venue and says why it is there', async () => {
+    fetchMock.mockResolvedValue([
+      {
+        slug: 'demo-17suit',
+        name: 'Complejo Demo 17Suit',
+        address: 'Medellín',
+        currency: 'COP',
+        sportTypes: ['futbol-5', 'padel'],
+        pitchCount: 8,
+        isDemo: true,
+        fromPriceMinor: 5_000_000,
+      },
+    ]);
+
+    const html = await render();
+
+    expect(html).toContain('Complejo Demo 17Suit');
+    expect(html).toContain('>Demo<');
+    expect(html).toContain('uno de demostración para probar cómo se reserva');
+    expect(html).toContain('href="/c/demo-17suit"');
   });
 
   it('explains an empty search and offers the full list', async () => {

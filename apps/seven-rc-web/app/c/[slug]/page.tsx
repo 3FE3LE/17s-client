@@ -117,7 +117,12 @@ export default async function PublicVenuePage({ params, searchParams }: PageProp
     <main className="mx-auto grid w-full max-w-[var(--container-content)] gap-xl px-lg py-xl">
       <header className="grid gap-xs">
         <h1 className="m-0 font-arvo text-2xl leading-[1.2] text-text">{venue.name}</h1>
-        {venue.trustLevel === 'new' ? (
+        {venue.isDemo ? (
+          <p className="m-0 flex flex-wrap items-center gap-xs text-sm leading-[18px] text-muted">
+            <AppBadge variant="neutral">{t('venuePage.demoBadge')}</AppBadge>
+            {t('venuePage.demoHint')}
+          </p>
+        ) : venue.trustLevel === 'new' ? (
           <p className="m-0 flex flex-wrap items-center gap-xs text-sm leading-[18px] text-muted">
             <AppBadge variant="neutral">{t('venuePage.trustNew')}</AppBadge>
             {t('venuePage.trustNewHint')}

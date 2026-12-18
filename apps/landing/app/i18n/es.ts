@@ -39,11 +39,12 @@ export const landing: CatalogShape<typeof en> = {
     live: 'Disponible',
     beta: 'Disponible · beta',
     soon: 'Próximamente',
+    next: 'Lo próximo',
   },
   home: {
     heroTitle: 'Una app para cada pendiente. Una sola cuenta para todas.',
     heroBody:
-      'Revisa tus gastos con Fifteen y reserva cancha con Seven. Pronto también podrás planear viajes, ordenar tu clóset y agendar tu corte. Entras una vez y sigues en cualquier app de 17Suit.',
+      'Reserva cancha con Seven. Lo próximo es One Plan Trip, para armar planes y compartirlos; después, ordenar tu clóset y agendar tu corte. Entras una vez y sigues en cualquier app de 17Suit.',
     createAccount: 'Crear cuenta',
     openMyApps: 'Abrir mis apps',
     seeProducts: 'Ver productos',
@@ -198,27 +199,27 @@ export const landing: CatalogShape<typeof en> = {
       ],
     },
     one: {
-      tagline: 'Pasa de la idea de viaje a un itinerario que todos pueden seguir.',
-      headline: 'Un solo plan de viaje, claro para todos los que van.',
+      tagline: 'Arma un plan una vez y compártelo: quien se suma después ya lo tiene todo.',
+      headline: 'Un plan que no tienes que volver a explicar.',
       summary:
-        'One Plan Trip reunirá las ideas, reservas y notas del viaje en un itinerario compartido con quienes viajan contigo.',
+        'One Plan Trip reunirá en un solo plan las fechas, lugares, horarios, costos y notas de una salida o un viaje. Cada invitado nuevo abre el enlace y ve lo mismo que los demás, sin que tengas que reenviar mensajes ni recopilar la información otra vez.',
       highlights: [
-        'Itinerario día por día',
-        'Reservas y notas clave en el mismo plan',
-        'Plan compartido con tus compañeros de viaje',
+        'Toda la información del plan en un solo lugar',
+        'Un enlace para cada invitado nuevo, sin repetir nada',
+        'Cambios que todos ven al instante',
       ],
       steps: [
         {
-          title: 'Reúne las ideas',
-          body: 'Guardas destinos, reservas y notas del viaje en un solo lugar.',
-        },
-        {
-          title: 'Arma el itinerario',
-          body: 'Ordenas todo en un plan día por día.',
+          title: 'Arma el plan',
+          body: 'Juntas fechas, lugares, horarios, costos y notas de la salida o el viaje.',
         },
         {
           title: 'Compártelo',
-          body: 'Quienes viajan contigo ven el mismo plan.',
+          body: 'Mandas un enlace; quien se suma después lo abre y queda al día.',
+        },
+        {
+          title: 'Mantenlo al día',
+          body: 'Si algo cambia, lo cambias una vez y todos lo ven.',
         },
       ],
     },

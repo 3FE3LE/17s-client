@@ -62,6 +62,7 @@ function venueDto(): Venue {
   return {
     id: '22222222-2222-4222-8222-222222222222',
     slug: VENUE_SLUG,
+    isDemo: false,
     name: 'Complejo E2E',
     address: 'Calle 1 # 2-3, Bogotá',
     trustLevel: 'verified',

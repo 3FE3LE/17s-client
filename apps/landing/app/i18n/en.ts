@@ -42,11 +42,12 @@ export const landing = {
     live: 'Available',
     beta: 'Available · beta',
     soon: 'Coming soon',
+    next: 'Up next',
   },
   home: {
     heroTitle: 'One app for every to-do. One account for all of them.',
     heroBody:
-      'Review your spending with Fifteen and book a court with Seven. Soon you will also plan trips, organize your closet and book your haircut. You sign in once and carry on in any 17Suit app.',
+      'Book a court with Seven. Up next is One Plan Trip, to put plans together and share them; then organizing your closet and booking your haircut. You sign in once and carry on in any 17Suit app.',
     createAccount: 'Create account',
     openMyApps: 'Open my apps',
     seeProducts: 'See products',
@@ -201,27 +202,27 @@ export const landing = {
       ],
     },
     one: {
-      tagline: 'Go from a trip idea to an itinerary everyone can follow.',
-      headline: 'One trip plan, clear for everyone who goes.',
+      tagline: 'Put a plan together once and share it: whoever joins later already has everything.',
+      headline: 'A plan you never have to explain twice.',
       summary:
-        'One Plan Trip will gather the ideas, bookings and notes of the trip into an itinerary shared with whoever travels with you.',
+        'One Plan Trip will gather the dates, places, times, costs and notes of an outing or a trip into one plan. Each new guest opens the link and sees what everyone else sees, with no messages to forward and nothing to collect again.',
       highlights: [
-        'Day-by-day itinerary',
-        'Key bookings and notes in the same plan',
-        'Plan shared with your travel companions',
+        'Everything about the plan in one place',
+        'One link for each new guest, nothing to repeat',
+        'Changes everyone sees right away',
       ],
       steps: [
         {
-          title: 'Gather the ideas',
-          body: 'You save destinations, bookings and trip notes in one place.',
-        },
-        {
-          title: 'Build the itinerary',
-          body: 'You arrange everything into a day-by-day plan.',
+          title: 'Build the plan',
+          body: 'You gather the dates, places, times, costs and notes of the outing or trip.',
         },
         {
           title: 'Share it',
-          body: 'Whoever travels with you sees the same plan.',
+          body: 'You send a link; whoever joins later opens it and is up to date.',
+        },
+        {
+          title: 'Keep it current',
+          body: 'If something changes, you change it once and everyone sees it.',
         },
       ],
     },
