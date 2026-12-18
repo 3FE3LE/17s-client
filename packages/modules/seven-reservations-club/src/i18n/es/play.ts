@@ -174,6 +174,16 @@ export const play: CatalogShape<typeof en> = {
     open: 'Ver horarios',
     ownerPrompt: '¿Tienes un complejo?',
     ownerLink: 'Publícalo gratis',
+    demoBadge: 'Demo',
+    demoNote:
+      'Seven está empezando: mientras se publican los primeros complejos, aquí tienes uno de demostración para probar cómo se reserva.',
+    launching: {
+      title: 'Seven está empezando',
+      body: 'Todavía no hay complejos publicados: estamos sumando los primeros.',
+      players:
+        '¿Juegas siempre en el mismo complejo? Cuéntale al administrador: puede publicarlo gratis y recibir tus reservas aquí.',
+      owners: 'Publica tu complejo gratis',
+    },
   },
   venuePage: {
     notFound: 'Complejo no encontrado | Seven Reservations Club',
@@ -182,6 +192,9 @@ export const play: CatalogShape<typeof en> = {
     contact: 'Contacto:',
     trustNew: 'Nuevo en 7RC',
     trustNewHint: 'Este complejo aún no está verificado. Reserva aquí y paga en el complejo.',
+    demoBadge: 'Demo',
+    demoHint:
+      'Complejo de demostración de 17Suit: puedes reservar para probar. Nadie lo atiende, no pagues nada y las reservas se borran cada noche.',
     trustVerified: 'Dueño verificado',
     trustVerifiedHint:
       '17Suit confirmó la identidad del dueño y que la cuenta de pago está a su nombre.',
