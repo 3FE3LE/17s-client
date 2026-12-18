@@ -10,6 +10,8 @@ import {
 // (packages/core/src/api-schema.ts). Do not hand-write DTOs here: drift
 // between these and the server is what the generated types prevent.
 export type OwnerVenue = ApiSchema<'OwnerVenueResponseDto'>;
+/** Read-only sample panel (17Suit demo venue) for an owner without pitches yet. */
+export type OwnerDemo = ApiSchema<'OwnerDemoResponseDto'>;
 export type PublicVenue = ApiResponse<'/7rc/venues', 'get'>[number];
 export type Pitch = ApiSchema<'PitchResponseDto'>;
 /** Owner pitch listing and pricing responses carry the peak/off-peak rules. */
@@ -76,6 +78,8 @@ export interface SevenRcApiClientOptions {
 export interface SevenRcOwnerApi {
   listIntegrations: () => Promise<IntegrationStatus[]>;
   listOwnerVenues: () => Promise<OwnerVenue[]>;
+  /** Rejects with `SevenRcApiError` 404 once the owner has a venue with pitches. */
+  getOwnerDemo: () => Promise<OwnerDemo>;
   createVenue: (input: CreateVenueInput) => Promise<OwnerVenue>;
   listOwnerVenuePitches: (venueId: string) => Promise<PitchWithPricing[]>;
   createPitchForVenue: (venueId: string, input: CreatePitchInput) => Promise<Pitch>;
@@ -366,6 +370,9 @@ export function createSevenRcOwnerApi(options: SevenRcApiClientOptions): SevenRc
         method: 'GET',
         cache: 'no-store',
       });
+    },
+    getOwnerDemo() {
+      return request<OwnerDemo>('/7rc/owner/demo', { method: 'GET', cache: 'no-store' });
     },
     createVenue(input) {
       return request<OwnerVenue>('/7rc/venues', {

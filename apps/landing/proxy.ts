@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from '@17suit/i18n';
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse, type NextRequest } from 'next/server';
+import { firstVisitLocale } from './app/lib/first-visit-locale';
 
 /*
  * Clerk stays the only auth layer. On top of it, marketing pages get their
@@ -63,9 +64,23 @@ export default clerkMiddleware((_auth, request) => {
     return withLocaleCookie(request, NextResponse.next(), first);
   }
 
+  // First visit from a Spanish browser: the Spanish page, not English by default.
+  const preferred = firstVisitLocale(
+    request.cookies.get(LOCALE_COOKIE)?.value,
+    request.headers.get('accept-language'),
+  );
+  if (preferred) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${preferred}${pathname === '/' ? '' : pathname}`;
+    return NextResponse.redirect(url, 307);
+  }
+
+  // No cookie here: serving the default is not a choice. Stamping `en` made the account
+  // pages (sign-up, which read the cookie) English for a Spanish visitor. The language
+  // switcher saves an explicit choice itself.
   const url = request.nextUrl.clone();
   url.pathname = `/${DEFAULT_LOCALE}${pathname === '/' ? '' : pathname}`;
-  return withLocaleCookie(request, NextResponse.rewrite(url), DEFAULT_LOCALE);
+  return NextResponse.rewrite(url);
 });
 
 export const config = {

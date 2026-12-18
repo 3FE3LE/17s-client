@@ -45,6 +45,17 @@ function resolvePublishableKey(): string | undefined {
   return undefined;
 }
 
+/**
+ * Files an app serves from `public/` (logo, icons, fonts, robots). They are public by
+ * definition: protecting them made `protect()` answer 404 to the browser's image fetch,
+ * so a signed-out visitor saw a broken logo and no favicon.
+ */
+const STATIC_ASSET = /\.(?:svg|png|ico|jpe?g|gif|webp|avif|woff2?|ttf|txt|xml|webmanifest)$/i;
+
+export function isStaticAssetPath(pathname: string): boolean {
+  return STATIC_ASSET.test(pathname);
+}
+
 export function createNextClerkMiddleware(
   options?: NextClerkMiddlewareOptions,
 ): NextClerkMiddleware {
@@ -55,7 +66,7 @@ export function createNextClerkMiddleware(
 
   const middleware = clerkMiddleware(
     async (auth, req) => {
-      if (!isPublicRoute(req)) {
+      if (!isPublicRoute(req) && !isStaticAssetPath(req.nextUrl.pathname)) {
         await auth.protect();
       }
     },

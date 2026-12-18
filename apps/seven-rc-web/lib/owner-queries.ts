@@ -66,6 +66,7 @@ import {
   useSevenRcOwnerVenueReportQuery,
   useSevenRcOwnerVenueReservationsQuery,
   useSevenRcIntegrationsQuery,
+  useSevenRcOwnerDemoQuery,
   useSevenRcOwnerVenuesQuery,
   useSevenRcRejectVenueReservationMutation,
 } from '@17suit/module-seven-reservations-club/client';
@@ -84,6 +85,11 @@ export function useOwnerApi() {
 export function useIntegrationsQuery() {
   const api = useOwnerApi();
   return useSevenRcIntegrationsQuery(api);
+}
+
+export function useOwnerDemoQuery() {
+  const api = useOwnerApi();
+  return useSevenRcOwnerDemoQuery(api);
 }
 
 export function useOwnerVenuesQuery() {
